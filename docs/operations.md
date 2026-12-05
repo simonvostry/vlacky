@@ -106,6 +106,9 @@ and enhanced image assets before applying to production. The manifest is
 
 - Canonical app URL: https://vlacky.vostry.org; original alias: https://vlacky.vercel.app.
 - Repository: https://github.com/simonvostry/vlacky; pushing `main` triggers a Vercel build.
+- Deploy completed, validated app changes to production by default and verify the
+  deployment is ready. The user authorized this standing workflow; no additional
+  deployment confirmation is needed unless they explicitly request local-only work.
 - Vercel project: `vlacky`, personal scope `simonvostry-6617s-projects`.
 - Manual deployment when needed: `vercel --prod --yes --scope simonvostry-6617s-projects`.
 - Production data is in Turso; credentials are configured in Vercel and local ignored

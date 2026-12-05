@@ -5,7 +5,6 @@ import { FilterDropdown } from "@/components/filter-dropdown";
 import Link from "next/link";
 import { EPOCHS, epochLabels } from "@/lib/epochs";
 
-import { hasVehicleSound, soundEquipmentPatch } from "@/lib/vehicle-equipment";
 import { EquipmentGlyph } from "@/components/equipment-icons";
 import { manufacturerKey, manufacturerName, manufacturerOptions } from "@/lib/model-manufacturers";
 import { vehicleSection } from "@/lib/vehicle-kind";
@@ -387,8 +386,12 @@ export function VehicleForm({ vehicle, manufacturers = [], editMode, catalogRefe
           <EquipmentGlyph name="tail" />Červená koncová světla
         </label>
         <label className="flex min-h-9 items-center gap-2 text-sm">
-          <input type="checkbox" checked={hasVehicleSound(form)} onChange={e=>setForm(f=>({...f, ...soundEquipmentPatch(e.target.checked, f)}))} />
-          <EquipmentGlyph name="sound" />Zvuk
+          <input type="checkbox" checked={form.hasSoundDecoder ?? false} onChange={e=>set('hasSoundDecoder',e.target.checked)} />
+          <EquipmentGlyph name="decoder" />Zvukový dekodér
+        </label>
+        <label className="flex min-h-9 items-center gap-2 text-sm">
+          <input type="checkbox" checked={form.hasSpeaker ?? false} onChange={e=>set('hasSpeaker',e.target.checked)} />
+          <EquipmentGlyph name="sound" />Vestavěný reproduktor
         </label>
         <div className="text-sm font-medium">
           <label htmlFor="hasLights" className="inline-flex items-center gap-2"><EquipmentGlyph name="lights" />Osvětlení vozu</label>

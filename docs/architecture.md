@@ -200,10 +200,8 @@ better-sqlite3 transactions. API edits to a membership must match its parent tra
 `vehicles.magneticCouplerA` and `magneticCouplerB` describe fixed physical ends A/B,
 not current train direction. `hasTailLights` records red tail lights separately from
 the `hasLights` general-lighting flag (Yes/No, default false). `hasSoundDecoder` and
-`hasSpeaker` remain separate stored compatibility flags, but the UI presents one
-**Zvuk** feature, true when either flag is true. Keeping sound enabled preserves the
-existing flags; enabling it on an unequipped piece sets the speaker flag, without
-inventing a decoder. Disabling sound explicitly clears both inventory flags.
+`hasSpeaker` are independently editable inventory flags for each physical piece.
+Changing one never changes the other or creates/removes a decoder configuration.
 Actual DCC decoder configurations, addresses and functions remain unchanged. `isWeathered` records applied weathering for
 both locomotives and wagons, without changing shared artwork or variant grouping.
 

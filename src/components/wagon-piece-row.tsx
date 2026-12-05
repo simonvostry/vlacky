@@ -9,7 +9,7 @@ import { InlineConfirm } from '@/components/inline-confirm';
 import { InlineDelete } from '@/components/inline-delete';
 import { DecoderFields } from '@/components/decoder-editor';
 import { functionLabel, type DecoderConfig } from '@/lib/decoder-config';
-import { hasVehicleSound, soundEquipmentPatch, type VehicleEquipment } from '@/lib/vehicle-equipment';
+import { type VehicleEquipment } from '@/lib/vehicle-equipment';
 
 export type WagonPiece = VehicleEquipment & {
   id: number; runningNumber: string | null; hasLights: boolean | null;
@@ -145,7 +145,8 @@ function PieceEditor({ piece, onClose, onSaved, label, onDelete, disabled, decod
         {([
           ['tail', 'Koncová světla', 'Koncová světla', draft.hasTailLights, () => patch({ hasTailLights: !draft.hasTailLights })],
           ['lights', 'Osvětlení', 'Osvětlení', Boolean(draft.hasLights), () => patch({ hasLights: !draft.hasLights })],
-          ['sound', 'Zvuk', 'Zvuk', hasVehicleSound(draft), () => patch(soundEquipmentPatch(!hasVehicleSound(draft), draft))],
+          ['decoder', 'Zvukový dekodér', 'Zvukový dekodér', draft.hasSoundDecoder, () => patch({ hasSoundDecoder: !draft.hasSoundDecoder })],
+          ['sound', 'Reproduktor', 'Vestavěný reproduktor', draft.hasSpeaker, () => patch({ hasSpeaker: !draft.hasSpeaker })],
           ['weather', 'Patinováno', 'Patinováno', draft.isWeathered, () => patch({ isWeathered: !draft.isWeathered })],
         ] as const).map(([icon, text, label, active, toggle]) => <button key={label} type="button" aria-label={label} title={label} aria-pressed={active} onClick={toggle} className={`ui-button !px-2 !text-xs ${active ? 'border-accent bg-accent-soft text-accent' : 'ui-button-secondary'}`}>
           <EquipmentGlyph name={icon} className="size-4" />{text}<span aria-hidden="true" className={`inline-flex w-4 shrink-0 justify-center ${active ? 'text-success' : 'text-secondary'}`}>{active ? '✓' : '−'}</span>

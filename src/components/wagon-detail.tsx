@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth-guards";
 import { db, schema } from "@/db";
 import { eq, inArray } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
-import Link from "next/link";
+import { WagonNavigation } from "./wagon-navigation";
 
 
 export default async function VehicleDetailPage({
@@ -53,7 +53,7 @@ export default async function VehicleDetailPage({
   const templates = decoders.map(decoder => ({ decoder, label: `${allVehicles.find(v => v.id === decoder.vehicleId)?.designation || "Vozidlo"} · ${[decoder.manufacturer, decoder.model].filter(Boolean).join(" · ") || "Dekodér"}` }));
 
   return <div className="mx-auto max-w-7xl">
-    <Link href={`/${vehicleSection(vehicle)}`} className="mb-4 inline-block text-sm text-secondary hover:text-accent">&larr; Zpět na vozidla</Link>
+    <WagonNavigation section={vehicleSection(vehicle)} selectedId={vehicle.id} pieceIds={pieces.map(piece => piece.id)} appearances={appearances} />
     <OwnedVehicleHeader vehicle={vehicle} />
     <WagonPieces key={vehicle.wagonVariantId ?? vehicle.id}
       pieces={pieces} selectedId={vehicle.id} section={vehicleSection(vehicle)} decoders={decoders.filter(d => pieces.some(p => p.id === d.vehicleId))} templates={templates} appearances={appearances} />

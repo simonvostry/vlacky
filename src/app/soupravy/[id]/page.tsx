@@ -127,6 +127,7 @@ export default async function TrainDetailPage({
           kind={train.kind}
           trainVehicles={managerRows}
           allVehicles={allVehicles}
+          decoders={decoders}
         />
       </div>
 

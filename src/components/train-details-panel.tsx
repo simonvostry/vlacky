@@ -1,3 +1,4 @@
+import { WagonSpeakerSummary } from "./wagon-speaker-summary";
 import { galleryDimension } from "@/lib/gallery-size";
 import { EquipmentIcons } from "./equipment-icons";
 import { ManufacturerLogo } from "./manufacturer-logo";
@@ -66,7 +67,7 @@ export function TrainDetailsPanel({ train, vehicles: composition, decoders = [],
         <p className="px-5 py-8 text-sm text-secondary">Žádná vozidla v soupravě.</p>
       ) : (
         <ol className="divide-y divide-divider px-2">
-          {composition.map(row => {
+          {composition.map((row, index) => {
             const vehicle = row.vehicle;
             const dcc = vehicle.dccAddress;
             const vehicleDecoders = decoders.filter(d => d.vehicleId === vehicle.id);
@@ -100,6 +101,10 @@ export function TrainDetailsPanel({ train, vehicles: composition, decoders = [],
                     {row.notes && !/^Číslo vozu:/.test(row.notes) && (
                       <p className="mt-0.5 whitespace-pre-line text-[11px] leading-4 text-secondary">{row.notes}</p>
                     )}
+                    {vehicle.type === 'wagon' && vehicle.hasSpeaker && <>
+                      <WagonSpeakerSummary address={dcc} decoders={vehicleDecoders} />
+                      {(index === 0 || composition[index - 1].vehicle.type !== 'loco') && <p className="mt-1 text-xs text-accent">Vůz s reproduktorem zařaďte hned za lokomotivu.</p>}
+                    </>}
                     <div className="mt-1"><EquipmentIcons value={vehicle} wagon={vehicle.type === "wagon"} activeOnly focusable={false} /></div>
                     {(vehicle.manufacturer || vehicle.catalogNumber || dcc != null) && (
                       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] leading-4 text-secondary">

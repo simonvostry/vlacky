@@ -1,7 +1,8 @@
-import { LightBulbIcon, PaintBrushIcon, SpeakerWaveIcon } from '@heroicons/react/24/outline';
+import { CpuChipIcon, LightBulbIcon, PaintBrushIcon, SpeakerWaveIcon } from '@heroicons/react/24/outline';
 import { equipmentIndicators, type EquipmentSymbol, type VehicleEquipment } from '@/lib/vehicle-equipment';
 
 export function EquipmentGlyph({ name, className = 'size-5' }: { name: EquipmentSymbol; className?: string }) {
+  if (name === 'decoder') return <CpuChipIcon aria-hidden="true" strokeWidth={1.5} className={className} />;
   if (name === 'sound') return <SpeakerWaveIcon aria-hidden="true" strokeWidth={1.5} className={className} />;
   if (name === 'weather') return <PaintBrushIcon aria-hidden="true" strokeWidth={1.5} className={className} />;
   if (name === 'lights') return <LightBulbIcon aria-hidden="true" strokeWidth={1.5} className={className} />;

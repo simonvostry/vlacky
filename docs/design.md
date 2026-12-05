@@ -421,22 +421,26 @@ Research PDFs, source downloads and review captures stay in ignored output/.
 Wagon edit forms use a magnetic-coupler dropdown: none, one end, or both ends.
 Only the one-end choice reveals an A/B selector. Existing A-only/B-only values
 remain intact; A/B still identify fixed physical ends, not train direction.
-Red tail lights and unified **Zvuk** use checkboxes. Sound combines the older
-speaker/decoder inventory flags while preserving their stored distinctions.
+Red tail lights, **Zvukový dekodér** and **Vestavěný reproduktor** use independent
+checkboxes (separate toggle buttons in the inline piece editor).
 Unchecked means No. General lighting is a separate Ano / Ne dropdown, default Ne;
 legacy unknown values become Ne and are not reinterpreted as tail lights.
 The independent “Patinováno” checkbox is available for both locomotives and
 wagons. These settings always describe the selected physical piece, not its siblings.
 
 Wagon piece lists use a consistent outline icon row for magnetic couplers, tail
-lights, sound, weathering and lighting. Each icon has a localized accessible name
+lights, sound decoder, speaker, weathering and lighting. Each icon has a localized accessible name
 and hover/focus tooltip. Active states have a blue tint and checkmark; inactive
 states have a muted icon and minus. Couplers show A, B or 2 for equipped ends.
 DCC addresses remain text. Forms pair the same icons with their explicit labels.
-The train picker identifies variants containing sound and shows equipment icons
+The train picker identifies variants containing a speaker and shows equipment icons
 for each selectable piece. Only active equipment appears in the ordering table
-and train side panel. A sound wagon not directly behind a locomotive gets
+and train side panel. A speaker wagon not directly behind a locomotive gets
 a quiet placement hint; the user chooses the order and no automatic reorder occurs.
+Speaker wagons show a pre-drive sound reminder, named decoders with effective DCC
+addresses (including overrides), and recorded sound functions in both train details
+and the ordering table. Missing addresses/configurations are explicit; no decoder
+is guessed when several are installed.
 Equipment is not hidden by the four identity display toggles. Quantities and shared
 artwork keep their previous behavior.
 
@@ -654,3 +658,8 @@ warns about replacing equipment, addresses and complete decoder configuration
 (including empty values), and explains that individual numbers/notes are preserved.
 Save or cancel all open drafts before applying. The source remains unchanged;
 success updates sibling rows in place. Failures show an error and allow retry.
+
+Wagon details place “Zobrazit v soupravě” links beside the collection back link.
+Each opens the composition list with that train’s details expanded. Links follow
+the selected physical piece, update when switching copies, and show every saved
+composition containing that piece; unassigned pieces have no train link.

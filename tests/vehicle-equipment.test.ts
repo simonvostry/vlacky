@@ -5,19 +5,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import test from 'node:test';
-import { equipmentIndicators, hasVehicleSound, soundEquipmentPatch } from '../src/lib/vehicle-equipment';
+import { equipmentIndicators } from '../src/lib/vehicle-equipment';
 
-test('unified sound preserves legacy distinctions and never invents a decoder', () => {
+test('speaker and sound decoder indicators describe independent physical equipment', () => {
   for (const hasSoundDecoder of [false, true]) for (const hasSpeaker of [false, true]) {
-    const previous = { hasSoundDecoder, hasSpeaker };
-    assert.equal(hasVehicleSound(previous), hasSoundDecoder || hasSpeaker);
-    assert.deepEqual(soundEquipmentPatch(true, previous), hasSoundDecoder || hasSpeaker ? previous : {hasSoundDecoder: false, hasSpeaker: true});
-    assert.deepEqual(soundEquipmentPatch(false, previous), {hasSoundDecoder: false, hasSpeaker: false});
-    const indicators = equipmentIndicators(previous);
-    assert.equal(indicators.filter(i => i.key === 'sound').length, 1);
-    assert.equal(indicators.find(i => i.key === 'sound')?.active, hasSoundDecoder || hasSpeaker);
+    const indicators = equipmentIndicators({ hasSoundDecoder, hasSpeaker });
+    assert.equal(indicators.find(i => i.key === 'decoder')?.active, hasSoundDecoder);
+    assert.equal(indicators.find(i => i.key === 'sound')?.active, hasSpeaker);
   }
-  assert.deepEqual(equipmentIndicators({}).map(i=>i.active), [false,false,false,false,false]);
+  assert.deepEqual(equipmentIndicators({}).map(i=>i.active), [false,false,false,false,false,false]);
   assert.equal(equipmentIndicators({magneticCouplerA:true})[0].badge, '1');
   assert.equal(equipmentIndicators({magneticCouplerB:true})[0].badge, '1');
   assert.equal(equipmentIndicators({magneticCouplerA:true,magneticCouplerB:true})[0].badge, '2');
