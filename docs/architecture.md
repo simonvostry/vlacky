@@ -401,3 +401,15 @@ keys and avoiding a route refresh, page reload or image remount.
 contract is implemented for the two wagon configuration endpoints above. Older CRUD,
 duplicate and standalone decoder routes retain their existing response paths; do not
 assume every write endpoint has been migrated to this contract.
+
+## Train editing and reads
+
+The train API checks access before parsing IDs and bodies. Shared Zod schemas
+in `train-input.ts` distinguish omitted fields (retain the value) from explicit
+null or empty text (clear it). The editor stays open on failed writes.
+`train-composition.ts` selects physical pieces and determines neighboring positions.
+`train-storage.ts` owns queries and executes membership changes within one write
+transaction, including availability checks, reordering and gap closure.
+The overview skips decoder queries until a composition is selected. The panel
+loads its members' functions. The editor loads addresses for all members and
+functions for speaker vehicles, and sends only picker fields for the collection.

@@ -25,7 +25,7 @@ The round Google profile picture (initials fallback) opens **Nastavení a účet
 every authenticated page. There is no separate gear button. Its panel contains
 image size choices, four independent
 display toggles and the **Světlý / Tmavý** theme choice, followed by **Odhlásit se**
-as the final action below a divider. Above sign-out, show the running revision and
+as the final action below a divider. Above sign-out, show the two-part version (build revision on hover) and
 the deployment minute in Prague time. If the matching successful deployment is
 unavailable, explicitly label the bundle timestamp “Sestaveno”. The display toggles are Dopravce
 (logo/name), Číslo (the `Číslo vozu:` service number), Třída (class badge) and Typ
