@@ -74,7 +74,7 @@ npm run build
 npm run test:auth-http
 ```
 
-The HTTP test starts a separate production server on port 3107 with disposable
+The HTTP test starts a separate production server on a dynamic loopback port with disposable
 authentication settings and an unreachable database endpoint. It checks all page
 routes and API methods, protected images, invalid/expired sessions, a valid
 encrypted session, safe redirects and rejection of a forged OAuth callback.

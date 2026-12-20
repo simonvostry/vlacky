@@ -54,10 +54,19 @@ Run `npm run verify` before shipping. It runs these steps in order:
 - `npm run build` creates the production build required by both suites below.
 - `npm run test:integration` runs all HTTP suites including MCP with disposable
   credentials and databases. The auth suite points to an unreachable database.
-- `npm run test:e2e` starts a loopback-only server on port 3137 with a fresh
+- `npm run test:e2e` starts a loopback-only server on a dynamic port with a fresh
   schema, synthetic records and an ephemeral login. Never use live cookies.
   Chromium checks editing, sound, train order, profiles, navigation and both
   themes at narrow width. CI also runs the suite weekly.
+
+HTTP suites and Playwright share `tests/test-server.ts` for loopback startup,
+temporary session and integration credentials, readiness and shutdown. For new
+migration scenarios use `httpFixture(t)` from `tests/http-fixture.ts`, seed the
+specific historical schema, call `migrate(...)` in the required order, then
+`await start()`. Each fixture registers its own database and server cleanup
+before setup. Keep auth-only tests on the unreachable database and browser
+tests on a fresh current schema per Playwright worker in `e2e/fixtures.ts`. Run a focused HTTP suite after building with
+`npm run test:freight` or the corresponding script in package.json.
 
 For image changes, run `node scripts/check-train-image-edges.mjs`.
 For detail magnifier changes also run `npm run test:image-zoom` and check hover,
