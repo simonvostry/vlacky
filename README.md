@@ -11,7 +11,10 @@ credentials are not included.
 ## Development
 
 ```sh
+nvm use  # or another Node 24.x installation
 npm ci
+npx playwright install --only-shell chromium
+npm run verify
 npm run dev
 ```
 
@@ -28,6 +31,7 @@ Turso in production and a local SQLite fallback. Exact versions are in
 | [Architecture](docs/architecture.md) | Current structure, data model, routes and components |
 | [Operations](docs/operations.md) | Local setup, validation, migrations and deployment |
 | [Design and images](docs/design.md) | Approved appearance and image handling |
+| [Artwork](docs/artwork.md) | Source ownership, asset scale and export recipes |
 | [Railway epochs](docs/epochs.md) | Assignments, provenance, overlapping epochs and filtering |
 | [Locomotive names](docs/locomotive-nicknames.md) | Source-backed nickname/class table for filters |
 | [Authentication](docs/authentication.md) | Google configuration and access enforcement |

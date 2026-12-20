@@ -1,14 +1,14 @@
-import { eq, and } from "drizzle-orm";
-import { db } from "./index";
-import { vehicleCatalog, catalogImages } from "./schema";
-import fs from "fs";
-import path from "path";
+import { eq, and } from 'drizzle-orm';
+import { db, imageDirectory } from './disposable';
+import { vehicleCatalog, catalogImages } from './schema';
+import fs from 'fs';
+import path from 'path';
 
 const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
-const IMG_DIR = path.join(process.cwd(), "public", "img", "catalog");
-const IMG_BASE = "https://www.vagonweb.cz/popisy";
+const IMG_DIR = imageDirectory;
+const IMG_BASE = 'https://www.vagonweb.cz/popisy';
 
 interface RunConfig {
   operator: string;
@@ -19,17 +19,18 @@ interface RunConfig {
 }
 
 const RUNS: RunConfig[] = [
-  { operator: "ČD", urlParam: "%C4%8CD", startYear: 1994, endYear: 2026, wagonFamily: "rady" },
-  { operator: "ČSD", urlParam: "%C4%8CSD", startYear: 1957, endYear: 1993, wagonFamily: "rady_csd" },
+  { operator: 'ČD', urlParam: '%C4%8CD', startYear: 1994, endYear: 2026, wagonFamily: 'rady' },
+  { operator: 'ČSD', urlParam: '%C4%8CSD', startYear: 1957, endYear: 1993, wagonFamily: 'rady_csd' },
 ];
 
 // Allow selecting a specific run via CLI arg: npx tsx scrape-rady.ts csd
 const arg = process.argv[2]?.toLowerCase();
-const selectedRuns = arg === "csd"
-  ? RUNS.filter(r => r.operator === "ČSD")
-  : arg === "cd"
-    ? RUNS.filter(r => r.operator === "ČD")
-    : RUNS;
+const selectedRuns =
+  arg === 'csd'
+    ? RUNS.filter((r) => r.operator === 'ČSD')
+    : arg === 'cd'
+      ? RUNS.filter((r) => r.operator === 'ČD')
+      : RUNS;
 
 function delay(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
@@ -42,20 +43,20 @@ function readGifDimensions(buf: Buffer): { width: number; height: number } | nul
 
 function inferClassType(designation: string): string | null {
   const d = designation.trim();
-  if (/^WR/i.test(d)) return "restaurant";
-  if (/^WL/i.test(d)) return "sleeping";
-  if (/^(AB|BA)/i.test(d)) return "12";
-  if (/^AR/i.test(d)) return "1";
-  if (/^A/i.test(d)) return "1";
-  if (/^(BD|Bt|Bp|B)/i.test(d)) return "2";
-  if (/^D/i.test(d)) return "luggage";
+  if (/^WR/i.test(d)) return 'restaurant';
+  if (/^WL/i.test(d)) return 'sleeping';
+  if (/^(AB|BA)/i.test(d)) return '12';
+  if (/^AR/i.test(d)) return '1';
+  if (/^A/i.test(d)) return '1';
+  if (/^(BD|Bt|Bp|B)/i.test(d)) return '2';
+  if (/^D/i.test(d)) return 'luggage';
   return null;
 }
 
 function inferType(designation: string): string {
   // Locomotive designations are typically just numbers (362, 754, 193, etc.)
-  if (/^\d+$/.test(designation.trim())) return "loco";
-  return "wagon";
+  if (/^\d+$/.test(designation.trim())) return 'loco';
+  return 'wagon';
 }
 
 interface RadyEntry {
@@ -67,15 +68,16 @@ interface RadyEntry {
 
 async function fetchPage(urlParam: string, year: number): Promise<string> {
   const url = `https://www.vagonweb.cz/razeni/rady.php?z=${urlParam}&rok=${year}`;
-  const res = await fetch(url, { headers: { "User-Agent": UA } });
+  const res = await fetch(url, { headers: { 'User-Agent': UA } });
   if (!res.ok) throw new Error(`${res.status} fetching ${url}`);
-  return new TextDecoder("utf-8").decode(await res.arrayBuffer());
+  return new TextDecoder('utf-8').decode(await res.arrayBuffer());
 }
 
 function parsePage(html: string): RadyEntry[] {
   const entries: RadyEntry[] = [];
   // Each entry is a <tr> with designation, code, variant, and image
-  const regex = /<span class=tab-radam>([^<]+)<\/span>\s*<sup>([^<]*)<\/sup>(?:<br><span class=maly>\s*([^<]*)<span>)?.*?<img src="([^"]+)"/g;
+  const regex =
+    /<span class=tab-radam>([^<]+)<\/span>\s*<sup>([^<]*)<\/sup>(?:<br><span class=maly>\s*([^<]*)<span>)?.*?<img src="([^"]+)"/g;
 
   let m;
   while ((m = regex.exec(html)) !== null) {
@@ -96,9 +98,7 @@ async function downloadImage(srcUrl: string): Promise<{
   height: number;
 } | null> {
   // Normalize URL — handle paths like "../popisy/img/CD/../CD/A-67-a.gif"
-  const fullUrl = srcUrl.startsWith("http")
-    ? srcUrl
-    : `${IMG_BASE}/${srcUrl.replace(/^\.\.\/popisy\//, "")}`;
+  const fullUrl = srcUrl.startsWith('http') ? srcUrl : `${IMG_BASE}/${srcUrl.replace(/^\.\.\/popisy\//, '')}`;
 
   const filename = path.basename(srcUrl).toLowerCase();
   const localFile = path.join(IMG_DIR, filename);
@@ -110,7 +110,7 @@ async function downloadImage(srcUrl: string): Promise<{
   }
 
   try {
-    const res = await fetch(fullUrl, { headers: { "User-Agent": UA } });
+    const res = await fetch(fullUrl, { headers: { 'User-Agent': UA } });
     if (!res.ok) return null;
     const buf = Buffer.from(await res.arrayBuffer());
     const dims = readGifDimensions(buf);
@@ -123,7 +123,9 @@ async function downloadImage(srcUrl: string): Promise<{
 }
 
 async function main() {
-  console.log(`Scraping rady.php — ${selectedRuns.map(r => `${r.operator} ${r.startYear}–${r.endYear}`).join(", ")}...\n`);
+  console.log(
+    `Scraping rady.php — ${selectedRuns.map((r) => `${r.operator} ${r.startYear}–${r.endYear}`).join(', ')}...\n`,
+  );
 
   if (!fs.existsSync(IMG_DIR)) {
     fs.mkdirSync(IMG_DIR, { recursive: true });
@@ -145,7 +147,7 @@ async function main() {
 
       for (const entry of entries) {
         const imgFile = path.basename(entry.imgSrc).toLowerCase();
-        const desigKey = `${run.operator}|${entry.designation}|${entry.code || ""}`;
+        const desigKey = `${run.operator}|${entry.designation}|${entry.code || ''}`;
 
         if (!seenImages.has(imgFile)) {
           seenImages.add(imgFile);
@@ -190,9 +192,7 @@ async function main() {
     }
 
     // Find or create catalog entry
-    const fullDesig = entry.code
-      ? `${entry.designation} ${entry.code}`
-      : entry.designation;
+    const fullDesig = entry.code ? `${entry.designation} ${entry.code}` : entry.designation;
 
     let catalogEntry = await db
       .select()
@@ -200,10 +200,8 @@ async function main() {
       .where(
         and(
           eq(vehicleCatalog.designation, entry.designation),
-          entry.code
-            ? eq(vehicleCatalog.code, entry.code)
-            : eq(vehicleCatalog.code, "")
-        )
+          entry.code ? eq(vehicleCatalog.code, entry.code) : eq(vehicleCatalog.code, ''),
+        ),
       )
       .get();
 
@@ -240,17 +238,18 @@ async function main() {
           imagePath: result.localPath,
           imageWidth: result.width,
           imageHeight: result.height,
-          sourceUrl: "rady.php",
+          sourceUrl: 'rady.php',
         })
         .returning()
         .get();
       newCatalogEntries++;
-      console.log(`  + NEW: ${fullDesig} (${entry.variant || "default"})`);
+      console.log(`  + NEW: ${fullDesig} (${entry.variant || 'default'})`);
     }
 
     // Add to catalog_images
     const label = entry.variant || null;
-    await db.insert(catalogImages)
+    await db
+      .insert(catalogImages)
       .values({
         catalogId: catalogEntry.id,
         imagePath: result.localPath,
@@ -263,27 +262,22 @@ async function main() {
       .run();
     newImages++;
     existingImages.add(imgFile);
-    console.log(`  ✓ ${fullDesig} — ${imgFile} ${label ? `(${label})` : ""}`);
+    console.log(`  ✓ ${fullDesig} — ${imgFile} ${label ? `(${label})` : ''}`);
 
     await delay(80);
   }
 
   // Update primary images for new catalog entries
   if (newCatalogEntries > 0) {
-    const families = selectedRuns.map(r => r.wagonFamily);
-    const newEntries = (await db
-      .select()
-      .from(vehicleCatalog)
-      .all())
-      .filter((e) => families.includes(e.wagonFamily));
+    const families = selectedRuns.map((r) => r.wagonFamily);
+    const newEntries = (await db.select().from(vehicleCatalog).all()).filter((e) =>
+      families.includes(e.wagonFamily),
+    );
     for (const entry of newEntries) {
-      const img = await db
-        .select()
-        .from(catalogImages)
-        .where(eq(catalogImages.catalogId, entry.id))
-        .get();
+      const img = await db.select().from(catalogImages).where(eq(catalogImages.catalogId, entry.id)).get();
       if (img && !entry.imagePath) {
-        await db.update(vehicleCatalog)
+        await db
+          .update(vehicleCatalog)
           .set({
             imagePath: img.imagePath,
             imageWidth: img.imageWidth,

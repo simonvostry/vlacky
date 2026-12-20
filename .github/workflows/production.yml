@@ -1,0 +1,25 @@
+name: Production smoke
+on:
+  deployment_status:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check sign-in and protected routes on production
+        run: |
+          set -euo pipefail
+          origin=https://vlacky.vostry.org
+          for attempt in {1..8}; do
+            if [[ $(curl -sS --max-time 8 -o /dev/null -w '%{http_code}' "$origin/prihlaseni") == 200 ]] &&
+               [[ $(curl -sS --max-time 8 -o /dev/null -w '%{redirect_url}' "$origin/vozy") == "$origin/prihlaseni?callbackUrl=%2Fvozy" ]] &&
+               [[ $(curl -sS --max-time 8 -o /dev/null -w '%{http_code}' "$origin/api/vozidla") == 401 ]] &&
+               [[ $(curl -sS --max-time 8 -o /dev/null -w '%{http_code}' "$origin/api/mcp") == 401 ]]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1

@@ -1,71 +1,71 @@
-import { parse } from "node-html-parser";
-import { eq } from "drizzle-orm";
-import { db } from "./index";
-import { vehicleCatalog } from "./schema";
-import fs from "fs";
-import path from "path";
+import { parse } from 'node-html-parser';
+import { eq } from 'drizzle-orm';
+import { db, imageDirectory } from './disposable';
+import { vehicleCatalog } from './schema';
+import fs from 'fs';
+import path from 'path';
 
 const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
 const PAGES = [
   {
-    url: "https://www.vagonweb.cz/popisy/popisy.php?k=CD_Y&z=p&p=v",
-    operator: "ČD",
-    wagonFamily: "CD_Y",
+    url: 'https://www.vagonweb.cz/popisy/popisy.php?k=CD_Y&z=p&p=v',
+    operator: 'ČD',
+    wagonFamily: 'CD_Y',
   },
   {
-    url: "https://www.vagonweb.cz/popisy/popisy.php?k=CD_Z&z=p&p=v",
-    operator: "ČD",
-    wagonFamily: "CD_Z",
+    url: 'https://www.vagonweb.cz/popisy/popisy.php?k=CD_Z&z=p&p=v',
+    operator: 'ČD',
+    wagonFamily: 'CD_Z',
   },
   {
-    url: "https://www.vagonweb.cz/popisy/popisy.php?k=CSD_4n_II&z=p&p=v",
-    operator: "ČSD/ČD",
-    wagonFamily: "CSD_4n_II",
+    url: 'https://www.vagonweb.cz/popisy/popisy.php?k=CSD_4n_II&z=p&p=v',
+    operator: 'ČSD/ČD',
+    wagonFamily: 'CSD_4n_II',
   },
   {
-    url: "https://www.vagonweb.cz/popisy/popisy.php?k=RJ&z=p&p=v",
-    operator: "RJ",
-    wagonFamily: "RJ",
+    url: 'https://www.vagonweb.cz/popisy/popisy.php?k=RJ&z=p&p=v',
+    operator: 'RJ',
+    wagonFamily: 'RJ',
   },
   {
-    url: "https://www.vagonweb.cz/popisy/popisy.php?k=OeBB_1&z=p&p=v",
-    operator: "ÖBB",
-    wagonFamily: "OeBB_1",
+    url: 'https://www.vagonweb.cz/popisy/popisy.php?k=OeBB_1&z=p&p=v',
+    operator: 'ÖBB',
+    wagonFamily: 'OeBB_1',
   },
 ];
 
-const IMG_DIR = path.join(process.cwd(), "public", "img", "catalog");
-const IMG_BASE = "https://www.vagonweb.cz/popisy/img/CD";
+const IMG_DIR = imageDirectory;
+const IMG_BASE = 'https://www.vagonweb.cz/popisy/img/CD';
 
 function inferClassType(designation: string): string | null {
   const d = designation.trim();
-  if (/^WR/i.test(d)) return "restaurant";
-  if (/^WL/i.test(d)) return "sleeping";
-  if (/^(AB|BA)/.test(d)) return "12";
-  if (/^AR/i.test(d)) return "1";
-  if (/^A/i.test(d)) return "1";
-  if (/^(BD|Bt|Bp|B)/i.test(d)) return "2";
-  if (/^D/i.test(d)) return "luggage";
+  if (/^WR/i.test(d)) return 'restaurant';
+  if (/^WL/i.test(d)) return 'sleeping';
+  if (/^(AB|BA)/.test(d)) return '12';
+  if (/^AR/i.test(d)) return '1';
+  if (/^A/i.test(d)) return '1';
+  if (/^(BD|Bt|Bp|B)/i.test(d)) return '2';
+  if (/^D/i.test(d)) return 'luggage';
   if (/^(Post|Salon|SR)/i.test(d)) return null;
   return null;
 }
 
 function decodeEntities(s: string): string {
   return s
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&")
-    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&nbsp;/g, ' ')
     .replace(/&quot;/g, '"');
 }
 
 function stripHtml(html: string): string {
   return decodeEntities(html)
-    .replace(/<br\s*\/?>/gi, " / ")
-    .replace(/<[^>]*>/g, "")
-    .replace(/\s+/g, " ")
+    .replace(/<br\s*\/?>/gi, ' / ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -73,9 +73,7 @@ function delay(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-function readGifDimensions(
-  buf: Buffer
-): { width: number; height: number } | null {
+function readGifDimensions(buf: Buffer): { width: number; height: number } | null {
   if (buf.length < 10) return null;
   if (buf[0] !== 0x47 || buf[1] !== 0x49 || buf[2] !== 0x46) return null; // "GIF"
   const width = buf[6] | (buf[7] << 8);
@@ -106,51 +104,46 @@ interface CatalogRow {
 }
 
 async function fetchPage(url: string): Promise<string> {
-  const res = await fetch(url, { headers: { "User-Agent": UA } });
+  const res = await fetch(url, { headers: { 'User-Agent': UA } });
   if (!res.ok) throw new Error(`${res.status} fetching ${url}`);
   const buf = await res.arrayBuffer();
-  const text = new TextDecoder("utf-8").decode(buf);
+  const text = new TextDecoder('utf-8').decode(buf);
   // Debug: check if we got the real page
   if (!text.includes('id="evid"')) {
-    console.log("  DEBUG: Page does not contain #evid table");
-    console.log("  DEBUG: First 500 chars:", text.substring(0, 500));
+    console.log('  DEBUG: Page does not contain #evid table');
+    console.log('  DEBUG: First 500 chars:', text.substring(0, 500));
   }
   return text;
 }
 
-function parseTable(
-  html: string,
-  operator: string,
-  wagonFamily: string,
-  sourceUrl: string
-): CatalogRow[] {
+function parseTable(html: string, operator: string, wagonFamily: string, sourceUrl: string): CatalogRow[] {
   // Extract just the #evid table HTML to avoid parser issues with the full page
   const tableStart = html.indexOf('<table id="evid"');
   if (tableStart === -1) {
-    console.warn("  No <table id=\"evid\"> found in HTML");
+    console.warn('  No <table id="evid"> found in HTML');
     return [];
   }
-  const tableEnd = html.indexOf("</table>", tableStart);
+  const tableEnd = html.indexOf('</table>', tableStart);
   if (tableEnd === -1) {
-    console.warn("  No closing </table> found");
+    console.warn('  No closing </table> found');
     return [];
   }
   const tableHtml = html.substring(tableStart, tableEnd + 8);
   const root = parse(tableHtml);
-  const table = root.querySelector("table");
+  const table = root.querySelector('table');
   if (!table) {
-    console.warn("  Failed to parse extracted table HTML");
+    console.warn('  Failed to parse extracted table HTML');
     return [];
   }
-  console.log("  Found table #evid");
+  console.log('  Found table #evid');
 
-  const tbody = table.querySelector("tbody");
+  const tbody = table.querySelector('tbody');
   if (!tbody) return [];
 
   const rows: CatalogRow[] = [];
 
-  for (const tr of tbody.querySelectorAll("tr")) {
-    const tds = tr.querySelectorAll("td");
+  for (const tr of tbody.querySelectorAll('tr')) {
+    const tds = tr.querySelectorAll('td');
     if (tds.length < 12) continue;
 
     // Column 1 (index 1): designation with <sup>
@@ -167,25 +160,21 @@ function parseTable(
       if (!variantHtml) continue;
 
       // Parse designation and code from HTML like "Bdmpee<sup>233</sup>"
-      const supMatch = variantHtml.match(
-        /^(.*?)<sup[^>]*>(.*?)<\/sup>/i
-      );
+      const supMatch = variantHtml.match(/^(.*?)<sup[^>]*>(.*?)<\/sup>/i);
       let designation: string;
       let code: string | null;
 
       if (supMatch) {
-        designation = supMatch[1].replace(/<[^>]*>/g, "").trim();
-        code = supMatch[2].replace(/<[^>]*>/g, "").trim() || null;
+        designation = supMatch[1].replace(/<[^>]*>/g, '').trim();
+        code = supMatch[2].replace(/<[^>]*>/g, '').trim() || null;
       } else {
-        designation = variantHtml.replace(/<[^>]*>/g, "").trim();
+        designation = variantHtml.replace(/<[^>]*>/g, '').trim();
         code = null;
       }
 
       if (!designation) continue;
 
-      const fullDesignation = code
-        ? `${designation} ${code}`
-        : designation;
+      const fullDesignation = code ? `${designation} ${code}` : designation;
 
       // Helper to get cell text, handling multi-variant splits
       function cellText(idx: number): string | null {
@@ -193,7 +182,7 @@ function parseTable(
         const raw = tds[idx].innerHTML;
         if (variants.length > 1) {
           const parts = raw.split(/<br\s*\/?>/i);
-          const part = parts[vi] || parts[0] || "";
+          const part = parts[vi] || parts[0] || '';
           return stripHtml(part) || null;
         }
         return stripHtml(raw) || null;
@@ -205,7 +194,7 @@ function parseTable(
         fullDesignation,
         operator,
         wagonFamily,
-        type: "wagon",
+        type: 'wagon',
         classType: inferClassType(designation),
         uicNumber: cellText(2),
         inventoryRange: cellText(3),
@@ -228,17 +217,17 @@ function parseTable(
 
 async function tryDownloadImage(
   designation: string,
-  code: string | null
+  code: string | null,
 ): Promise<{ path: string; width: number; height: number } | null> {
-  const name = designation.replace(/\s+/g, "");
-  const codeStr = code || "";
+  const name = designation.replace(/\s+/g, '');
+  const codeStr = code || '';
 
   // Candidate suffixes in priority order
   const candidates: string[] = [];
-  const suffixes = ["n2", "n", "", "z", "zz"];
+  const suffixes = ['n2', 'n', '', 'z', 'zz'];
 
   for (const suffix of suffixes) {
-    const s = suffix ? `-${suffix}` : "";
+    const s = suffix ? `-${suffix}` : '';
     // With code
     if (codeStr) {
       candidates.push(`${name}${codeStr}${s}-a.gif`);
@@ -250,7 +239,7 @@ async function tryDownloadImage(
   // Also try with hyphen between name and code
   if (codeStr) {
     for (const suffix of suffixes) {
-      const s = suffix ? `-${suffix}` : "";
+      const s = suffix ? `-${suffix}` : '';
       candidates.push(`${name}-${codeStr}${s}-a.gif`);
     }
   }
@@ -259,13 +248,13 @@ async function tryDownloadImage(
     const url = `${IMG_BASE}/${filename}`;
     try {
       const res = await fetch(url, {
-        method: "HEAD",
-        headers: { "User-Agent": UA },
+        method: 'HEAD',
+        headers: { 'User-Agent': UA },
       });
       if (res.ok) {
         // Download the actual file
         const imgRes = await fetch(url, {
-          headers: { "User-Agent": UA },
+          headers: { 'User-Agent': UA },
         });
         if (!imgRes.ok) continue;
 
@@ -293,7 +282,7 @@ async function tryDownloadImage(
 }
 
 async function main() {
-  console.log("Scraping vagonWEB.cz ČD vehicle catalog...\n");
+  console.log('Scraping vagonWEB.cz ČD vehicle catalog...\n');
 
   // Ensure image directory
   if (!fs.existsSync(IMG_DIR)) {
@@ -302,7 +291,7 @@ async function main() {
 
   // Clear existing catalog for ČD
   await db.delete(vehicleCatalog).run();
-  console.log("Cleared existing catalog entries.\n");
+  console.log('Cleared existing catalog entries.\n');
 
   let totalInserted = 0;
 
@@ -322,7 +311,7 @@ async function main() {
   console.log(`Total catalog entries: ${totalInserted}\n`);
 
   // Download images
-  console.log("Downloading vehicle images...");
+  console.log('Downloading vehicle images...');
   const allEntries = await db.select().from(vehicleCatalog).all();
   let imagesFound = 0;
   let imagesNotFound = 0;
@@ -330,7 +319,8 @@ async function main() {
   for (const entry of allEntries) {
     const result = await tryDownloadImage(entry.designation, entry.code);
     if (result) {
-      await db.update(vehicleCatalog)
+      await db
+        .update(vehicleCatalog)
         .set({
           imagePath: result.path,
           imageWidth: result.width,
@@ -346,10 +336,8 @@ async function main() {
     }
   }
 
-  console.log(
-    `\nImages: ${imagesFound} found, ${imagesNotFound} not found`
-  );
-  console.log("Done!");
+  console.log(`\nImages: ${imagesFound} found, ${imagesNotFound} not found`);
+  console.log('Done!');
 }
 
 main().catch(console.error);

@@ -9,6 +9,7 @@ Tailwind CSS, Drizzle and Turso/SQLite; use npm. UI copy stays Czech.
 - [Architecture](docs/architecture.md): current data model, routes and code ownership.
 - [Development and operations](docs/operations.md): setup, tests, migrations and deployment.
 - [Design and images](docs/design.md): approved themes, controls, layouts and artwork rules.
+- [Artwork](docs/artwork.md): exporter recipes, scaling and private masters.
 - [Authentication](docs/authentication.md): mandatory access boundaries.
 - [iTrain integration](docs/itrain-integration.md): field ownership and preservation contract.
 - [Decisions and open questions](docs/decisions.md): durable context and unresolved research.
@@ -17,6 +18,11 @@ Read the relevant topic before changing it. Current code and these focused docs
 supersede old session transcripts and design studies. Keep each rule in its owning
 document; do not append chronological handoffs or duplicate architecture here.
 For a restart, follow [resuming work](docs/operations.md#resuming-work).
+
+For locomotive or wagon image improvement, use
+[$vlacky-improve-train-image](.agents/skills/vlacky-improve-train-image/SKILL.md).
+It contains the established prompt and enhancement workflow; start there rather
+than searching previous conversations or assuming the skill is missing.
 
 ## Rules that must survive every change
 
@@ -49,7 +55,11 @@ For a restart, follow [resuming work](docs/operations.md#resuming-work).
 
 ## Finishing work
 
-Run checks relevant to the change; [operations](docs/operations.md#validation)
-lists them. For UI changes check both themes and a narrow viewport. Update the
+Use Node 24 and npm. Run `npm run verify` for code changes. Use a branch and PR,
+wait for the required GitHub check, merge and verify the personal production alias
+unless the user requests local-only work. See [operations](docs/operations.md#validation).
+For dependency changes inspect both audits and the lockfile. For data changes use
+an explicit target and verify a restorable backup before production migration.
+Never use a real collection for tests or historical rebuilds. For UI changes check both themes and a narrow viewport. Update the
 owning documentation when behavior changes. Record uncertainty rather than
 turning generated image text or unverified historical claims into collection facts.

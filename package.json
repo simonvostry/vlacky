@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:push": "drizzle-kit push",
+    "db:push": "tsx scripts/create-test-db.ts",
     "db:seed": "tsx src/db/seed.ts",
     "db:scrape": "tsx src/db/scrape-vagonweb.ts",
     "db:scrape-images": "tsx src/db/scrape-images.ts",
@@ -16,7 +16,7 @@
     "db:migrate-decoders": "node scripts/migrate-decoders.mjs",
     "test:decoders": "tsx --test tests/decoder-http.test.ts",
     "db:migrate-integration": "node scripts/migrate-integration.mjs",
-    "test:integration": "tsx --test tests/integration-http.test.ts",
+    "test:integration": "node --import tsx --test \"tests/*-http.test.ts\"",
     "db:migrate-speed-profiles": "node scripts/migrate-speed-profiles.mjs",
     "test:speed-profiles": "tsx --test tests/speed-profile*.test.ts",
     "test:theme": "tsx --test tests/theme.test.ts",
@@ -37,7 +37,16 @@
     "db:migrate-epochs": "node scripts/migrate-epochs.mjs",
     "test:epochs": "tsx --test tests/epochs.test.ts",
     "db:migrate-vehicle-descriptions": "node scripts/migrate-vehicle-descriptions.mjs",
-    "db:migrate-decoder-catalog": "node scripts/migrate-decoder-catalog.mjs"
+    "db:migrate-decoder-catalog": "node scripts/migrate-decoder-catalog.mjs",
+    "db:backup": "node --import tsx scripts/backup.ts",
+    "db:check-backup": "node --import tsx scripts/check-backup.ts",
+    "format": "node --import tsx scripts/format.ts --write",
+    "format:check": "node --import tsx scripts/format.ts",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run format:check && npm run lint -- --max-warnings 0 && npm run typecheck",
+    "test": "node --import tsx --test \"tests/!(*-http).test.ts\"",
+    "test:e2e": "playwright test",
+    "verify": "npm run check && npm test && npm audit --audit-level=high && npm run build && npm run test:integration && npm run test:e2e"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
@@ -45,27 +54,37 @@
     "@modelcontextprotocol/server": "2.3.1",
     "better-sqlite3": "^12.8.0",
     "dotenv": "^17.4.1",
-    "drizzle-orm": "^0.45.2",
+    "drizzle-orm": "0.45.4",
     "mcp-handler": "2.1.1",
-    "next": "16.4.2",
+    "next": "16.5.3",
     "next-auth": "5.0.0-beta.32",
-    "node-html-parser": "^7.1.0",
     "react": "19.2.7",
     "react-dom": "19.2.7",
-    "sharp": "0.35.5",
-    "zod": "4.5.4"
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/better-sqlite3": "^7.6.13",
-    "@types/node": "^20",
+    "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.10",
     "eslint": "^9",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
-    "tsx": "^4.21.0",
-    "typescript": "^5"
+    "tsx": "^4.23.16",
+    "typescript": "^5",
+    "node-html-parser": "9.0.22",
+    "@playwright/test": "^1.58.0",
+    "prettier": "^3.7.0"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    }
   }
 }
