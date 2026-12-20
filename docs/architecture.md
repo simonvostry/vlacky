@@ -413,3 +413,12 @@ transaction, including availability checks, reordering and gap closure.
 The overview skips decoder queries until a composition is selected. The panel
 loads its members' functions. The editor loads addresses for all members and
 functions for speaker vehicles, and sends only picker fields for the collection.
+
+## Editor components
+
+`VehicleForm` owns the draft, edit scope and submission. Its `vehicle-form/`
+directory separates identity, image, catalog, model and physical piece controls.
+`state.ts` builds creation and edit payloads using the same allowed fields as
+server validation. Preserve the difference between changed and untouched fields.
+`TrainVehicleManager` owns membership writes and ordering. `TrainVehiclePicker`
+owns the selection, grouping, quantity and individual piece choices.
