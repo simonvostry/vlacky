@@ -194,3 +194,29 @@ for (const theme of ['light', 'dark'])
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     }
   });
+
+for (const theme of ['light', 'dark'])
+  test('Release in account menu ' + theme, async ({ page, browser }) => {
+    const anonymous = await browser.newContext();
+    try {
+      expect((await anonymous.request.get(origin + '/api/verze')).status()).toBe(401);
+    } finally {
+      await anonymous.close();
+    }
+    await page.setViewportSize({ width: theme === 'dark' ? 360 : 1280, height: 740 });
+    await page.addInitScript((t) => localStorage.setItem('vlacky-theme', t), theme);
+    await page.goto('/vozy/2');
+    const button = page.getByRole('button', { name: /Nastavení a účet/ });
+    await button.click();
+    const menu = page.getByRole('dialog', { name: 'Nastavení a účet' });
+    await expect(menu.getByText(/^Verze /)).toBeVisible();
+    await expect(menu.getByText(/^Sestaveno /)).toContainText(/\d{4}.*\d\d:\d\d/);
+    const stamp = await menu.locator('time').getAttribute('datetime');
+    await expect(menu.getByRole('button', { name: 'Odhlásit se' })).toBeInViewport();
+    expect(await menu.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+    await page.keyboard.press('Escape');
+    await expect(button).toBeFocused();
+    await page.reload();
+    await button.click();
+    await expect(menu.locator('time')).toHaveAttribute('datetime', stamp!);
+  });

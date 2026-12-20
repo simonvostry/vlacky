@@ -134,6 +134,10 @@ and enhanced image assets before applying to production. The manifest is
   that the personal Vercel deployment is Ready and the canonical alias points
   to it. Production smoke checks the sign-in page and anonymous page/API guards
   after deployment. Re-run manually from Actions when needed.
+- The account menu embeds the build time and short Git revision. Authenticated
+  `GET /api/verze` checks public GitHub deployment statuses only when the production
+  menu opens. It matches the Vercel bot, commit and immutable deployment host.
+  Successful times are cached per server instance. No GitHub token is needed.
 - Dependabot proposes weekly npm and Actions updates. Review major upgrades
   separately. Keep production credentials and private backups out of CI.
 - Production data is in Turso; credentials are configured in Vercel and local ignored
