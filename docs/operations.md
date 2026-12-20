@@ -4,15 +4,15 @@
 
 ## Local setup
 
-1. Install dependencies with `npm ci`.
+1. Use Node 24.x as on Vercel (`nvm use`), then `npm ci` and `npx playwright install --only-shell chromium`. Reinstall native dependencies when changing Node versions.
 2. Configure the server-only Google variables in `.env.local` as described in
    [authentication](authentication.md). Login denies access if configuration is missing.
 3. Choose the database deliberately. The runtime loads `.env.local` and uses Turso
    when both `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` are set; otherwise it opens
    `data/vlacky.db`. A local server can therefore read/write the real collection.
-4. For a fresh disposable local database, initialize the schema with `npm run db:push`
-   only after confirming the target. `drizzle.config.ts` reads process environment;
-   it does not itself load `.env.local`. Do not assume its target matches the runtime.
+4. `npm run db:push` creates a **new disposable** SQLite database from the Drizzle
+   schema and prints its path. To use it locally, export `TURSO_DATABASE_URL=file:/absolute/path`
+   and `TURSO_AUTH_TOKEN=test-only` in the same shell before starting Next.
 5. Run `npm run dev` and use `http://localhost:3000` for Google login.
 
 Credentials stay in ignored environment files or hosting settings. Never copy them
@@ -40,26 +40,24 @@ Never run a local server assuming `.env.local` targets a disposable database.
 
 ## Validation
 
-```sh
-npm run build
-npm run test:theme
-npm run test:train-display
-npm run test:gallery-size
-npm run test:freight
-npm run test:collection-filters
-npm run test:filter-dropdown
-npm run test:auth
-npm run test:auth-http
-npm run test:decoders
-npm run test:speed-profiles
-npm run test:integration
-```
+Run `npm run verify` before shipping. It runs these steps in order:
 
-Run the suites relevant to the change. HTTP suites require a production build and
-use isolated servers/disposable authentication and databases, never the live
-collection. `test:auth-http` deliberately uses an unreachable database for anonymous
-requests. Decoder/profile/integration suites validate writes against temporary SQLite.
-`npm run lint` is also available; a build is not a substitute for linting changed code.
+- `npm run check` checks Prettier, ESLint (zero warnings) and TypeScript.
+  `npm run format` formats tooling and changed TS/TSX/MJS/YAML files. Locally
+  the base is HEAD, in PRs it is the base commit. Use FORMAT_BASE with a full
+  commit SHA for already committed changes.
+- `npm test` discovers unit, migration and restore tests.
+- `npm audit --audit-level=high` blocks high/critical findings. Review
+  `npm audit --omit=dev` separately when updating dependencies. The esbuild
+  override aligns the legacy Drizzle loader with Drizzle Kit's patched copy.
+  Remove it once the loader is retired or compatible without the override.
+- `npm run build` creates the production build required by both suites below.
+- `npm run test:integration` runs all HTTP suites including MCP with disposable
+  credentials and databases. The auth suite points to an unreachable database.
+- `npm run test:e2e` starts a loopback-only server on port 3137 with a fresh
+  schema, synthetic records and an ephemeral login. Never use live cookies.
+  Chromium checks editing, sound, train order, profiles, navigation and both
+  themes at narrow width. CI also runs the suite weekly.
 
 For image changes, run `node scripts/check-train-image-edges.mjs`.
 For detail magnifier changes also run `npm run test:image-zoom` and check hover,
@@ -70,7 +68,11 @@ images with authentication, not an anonymous response that may be a login page.
 ## Database changes
 
 Existing installations use additive migrations, not `db:push` as a replacement for
-migration logic. These scripts load `.env.local`, so inspect the target before running.
+migration logic. Historical migrations require the explicit URL below and do not
+inherit an application URL. Remote runs require the token in the environment and
+create a verified backup before writing. A failed backup stops the migration.
+This backup assumes the current collection schema. For legacy upgrades, work from
+a separately backed-up local copy and test it first.
 
 | Command | Disposable/local target override |
 | --- | --- |
@@ -81,6 +83,21 @@ migration logic. These scripts load `.env.local`, so inspect the target before r
 | `npm run db:migrate-wagon-variants` | `WAGON_VARIANTS_MIGRATION_URL=file:/absolute/path.db` |
 | `npm run db:migrate-freight` | `FREIGHT_MIGRATION_URL=file:/absolute/path.db` |
 | `npm run db:migrate-speed-profiles` | `SPEED_PROFILE_MIGRATION_URL=file:/absolute/path.db` |
+| `npm run db:migrate-vehicle-length` | `VEHICLE_LENGTH_MIGRATION_URL=file:/absolute/path.db` |
+| `npm run db:migrate-epochs` | `EPOCH_MIGRATION_URL=file:/absolute/path.db` |
+| `npm run db:migrate-vehicle-descriptions` | `VEHICLE_DESCRIPTION_MIGRATION_URL=file:/absolute/path.db` |
+| `npm run db:migrate-decoder-catalog` | `DECODER_CATALOG_MIGRATION_URL=file:/absolute/path.db` |
+
+### Backup and restore checks
+
+`npm run db:backup` reads the configured Turso database in a single batch into
+a private SQLite snapshot under ignored `data/backups/`. It verifies a separate
+copy, checking integrity, foreign keys, expected tables and JSON columns before
+publishing the local file. No production write or automatic restore occurs.
+`npm run db:check-backup` repeats the drill on the latest snapshot, or pass
+`-- path/to/backup.db`. Keep private off-device copies separately. CI tests
+this code with synthetic data only. Credentialed backups stay on the owner’s Mac.
+Images remain separate repository assets. A restore requires a separate decision.
 
 Apply required migrations to a backed-up, intended database before deploying code
 that depends on them. They are idempotent. Decoder migration preserves functions
@@ -88,10 +105,12 @@ and addresses and refuses to silently discard nonempty legacy train DCC values.
 Integration migration adds the template flag and marks the specific known example.
 Speed-profile migration adds current-profile storage without creating history.
 
-`npm run db:seed`, `npm run db:scrape`, `npm run db:scrape-images`,
-`npx tsx src/db/scrape-rady.ts` and `src/db/import-*.ts` are deliberate data-writing
-maintenance commands, not setup or verification steps for an existing collection.
-Some rebuild data; do not rerun them casually. The profile maintenance importer
+Historical seed, scrape and src/db/import-* tools only open the temporary
+`test.db` printed by `npm run db:push`. Set `VLACKY_TEST_DB` to that absolute
+path. Run `npm run db:seed` to preview affected counts and
+`npm run db:seed -- --apply` to populate it. The same opt-in applies to scrapers,
+which keep downloads next to the temporary database. No application credentials
+are loaded by those tools. The profile maintenance importer
 refuses to replace an existing differing profile; see [integration](itrain-integration.md).
 
 `node scripts/import-ex250-1992.mjs` previews the source-backed Ex 250 import;
@@ -110,7 +129,13 @@ and enhanced image assets before applying to production. The manifest is
   deployment is ready. The user authorized this standing workflow; no additional
   deployment confirmation is needed unless they explicitly request local-only work.
 - Vercel project: `vlacky`, personal scope `simonvostry-6617s-projects`.
-- Manual deployment when needed: `vercel --prod --yes --scope simonvostry-6617s-projects`.
+- Push a feature branch and open a PR targeting main. Wait for **Vlacky checks**
+  and merge only after it succeeds. Vercel deploys main automatically. Confirm
+  that the personal Vercel deployment is Ready and the canonical alias points
+  to it. Production smoke checks the sign-in page and anonymous page/API guards
+  after deployment. Re-run manually from Actions when needed.
+- Dependabot proposes weekly npm and Actions updates. Review major upgrades
+  separately. Keep production credentials and private backups out of CI.
 - Production data is in Turso; credentials are configured in Vercel and local ignored
   settings. Data-only updates appear without deploying application code.
 - `vostry.org` uses the personal Cloudflare account for DNS and Webglobe as registrar.

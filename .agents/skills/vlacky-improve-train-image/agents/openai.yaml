@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Vlacky: Improve Train Image'
+  short_description: 'Enhance Vlacky locomotive and wagon artwork'
+  default_prompt: 'Use $vlacky-improve-train-image to improve the vehicle image at this Vlacky URL using the established prompt and artwork pipeline.'

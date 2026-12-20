@@ -1,0 +1,34 @@
+name: Verify
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    name: Vlacky checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FORMAT_BASE: ${{ github.event.pull_request.base.sha }}
+      NEXT_TELEMETRY_DISABLED: '1'
+      TURSO_DATABASE_URL: http://127.0.0.1:1
+      TURSO_AUTH_TOKEN: unreachable
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run verify

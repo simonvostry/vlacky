@@ -1,0 +1,11 @@
+.next
+.vercel
+.agent-handoff
+output
+public
+data
+node_modules
+test-results
+playwright-report
+package-lock.json
+next-env.d.ts

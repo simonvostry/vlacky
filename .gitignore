@@ -49,3 +49,8 @@ next-env.d.ts
 /output/
 /data/backups/
 /x/
+
+# Local agent context and browser runs
+/.agent-handoff/
+/test-results/
+/playwright-report/
