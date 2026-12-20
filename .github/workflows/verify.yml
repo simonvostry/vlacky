@@ -21,7 +21,7 @@ jobs:
       TURSO_DATABASE_URL: http://127.0.0.1:1
       TURSO_AUTH_TOKEN: unreachable
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
           persist-credentials: false
