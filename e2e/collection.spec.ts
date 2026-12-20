@@ -209,7 +209,7 @@ for (const theme of ['light', 'dark'])
     const button = page.getByRole('button', { name: /Nastavení a účet/ });
     await button.click();
     const menu = page.getByRole('dialog', { name: 'Nastavení a účet' });
-    await expect(menu.getByText(/^Verze /)).toBeVisible();
+    await expect(menu.getByText(/^Verze (0\.\d+|vývojová)$/)).toBeVisible();
     await expect(menu.getByText(/^Sestaveno /)).toContainText(/\d{4}.*\d\d:\d\d/);
     const stamp = await menu.locator('time').getAttribute('datetime');
     await expect(menu.getByRole('button', { name: 'Odhlásit se' })).toBeInViewport();
@@ -220,3 +220,20 @@ for (const theme of ['light', 'dark'])
     await button.click();
     await expect(menu.locator('time')).toHaveAttribute('datetime', stamp!);
   });
+
+test('Failed save and delete keep the train editor open', async ({ page }) => {
+  await page.goto('/soupravy/1/upravit');
+  await page.route('**/api/vlaky/1', (route) =>
+    route.fulfill({ status: 409, json: { error: 'Změna odmítnuta' } }),
+  );
+  await page.locator('textarea').fill('Neuložená poznámka');
+  await page.getByRole('button', { name: 'Uložit změny' }).click();
+  await expect(page.locator('form').getByRole('alert')).toHaveText('Změna odmítnuta');
+  page.once('dialog', (dialog) => dialog.accept());
+  const response = page.waitForResponse((r) => r.request().method() === 'DELETE');
+  await page.getByRole('button', { name: 'Smazat', exact: true }).click();
+  await response;
+  await expect(page.locator('form').getByRole('alert')).toHaveText('Změna odmítnuta');
+  await expect(page.locator('textarea')).toHaveValue('Neuložená poznámka');
+  await expect(page).toHaveURL(/soupravy\/1\/upravit$/);
+});

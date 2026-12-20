@@ -134,7 +134,12 @@ and enhanced image assets before applying to production. The manifest is
   that the personal Vercel deployment is Ready and the canonical alias points
   to it. Production smoke checks the sign-in page and anonymous page/API guards
   after deployment. Re-run manually from Actions when needed.
-- The account menu embeds the build time and short Git revision. Authenticated
+- The account menu shows `0.N`, where N counts all commits reachable from the
+  built revision, including the first commit. A squash merge adds one and a
+  redeploy leaves the number unchanged. Full clones use `git rev-list --count`.
+  Shallow production builds compare the revision with the initial commit via
+  the public GitHub API. The build also embeds the time and short revision.
+  Authenticated
   `GET /api/verze` checks public GitHub deployment statuses only when the production
   menu opens. It matches the Vercel bot, commit and immutable deployment host.
   Successful times are cached per server instance. No GitHub token is needed.

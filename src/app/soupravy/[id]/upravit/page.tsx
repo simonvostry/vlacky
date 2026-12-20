@@ -1,28 +1,19 @@
-import { requireUser } from "@/lib/auth-guards";
-import { db, schema } from "@/db";
-import { eq } from "drizzle-orm";
-import { notFound } from "next/navigation";
-import { TrainForm } from "@/components/train-form";
-import Link from "next/link";
+import { requireUser } from '@/lib/auth-guards';
+import { getTrain } from '@/lib/train-storage';
+import { trainId as idSchema } from '@/lib/train-input';
+import { notFound } from 'next/navigation';
+import { TrainForm } from '@/components/train-form';
+import Link from 'next/link';
 
-export const dynamic = "force-dynamic";
+export const dynamic = 'force-dynamic';
 
-export default async function EditTrainPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function EditTrainPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
   const { id } = await params;
-  const trainId = parseInt(id, 10);
-  if (isNaN(trainId)) notFound();
-
-  const train = await db
-    .select()
-    .from(schema.trains)
-    .where(eq(schema.trains.id, trainId))
-    .get();
-
+  const parsed = idSchema.safeParse(id);
+  if (!parsed.success) notFound();
+  const trainId = parsed.data;
+  const train = await getTrain(trainId);
   if (!train) notFound();
 
   return (
@@ -40,12 +31,12 @@ export default async function EditTrainPage({
         train={{
           id: train.id,
           kind: train.kind,
-          number: train.number || "",
-          name: train.name || "",
-          category: train.category || "",
-          route: train.route || "",
-          era: train.era || "",
-          notes: train.notes || "",
+          number: train.number || '',
+          name: train.name || '',
+          category: train.category || '',
+          route: train.route || '',
+          era: train.era || '',
+          notes: train.notes || '',
         }}
       />
     </div>

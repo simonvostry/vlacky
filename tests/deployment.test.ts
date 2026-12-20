@@ -37,3 +37,14 @@ test('Prague timestamps respect DST and midnight', () => {
   assert.match(pragueTime('2026-01-01T23:05:00Z'), /2\.\s*1\.\s*2026.*00:05/);
   assert.match(pragueTime('2026-07-01T23:05:00Z'), /2\.\s*7\.\s*2026.*01:05/);
 });
+
+import { remoteVersion } from '../scripts/release-version';
+test('shallow deployment counts all commits including the first one', async () => {
+  const sha = 'b'.repeat(40);
+  const version = await remoteVersion(sha, async (url) => {
+    assert.ok(String(url).includes('...' + sha + '?'));
+    return Response.json({ status: 'ahead', ahead_by: 86 });
+  });
+  assert.equal(version, '0.87');
+  await assert.rejects(remoteVersion(sha, async () => Response.json({ status: 'diverged', ahead_by: 2 })));
+});
