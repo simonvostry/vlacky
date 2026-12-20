@@ -51,7 +51,7 @@
   "dependencies": {
     "@heroicons/react": "^2.2.0",
     "@libsql/client": "^0.17.2",
-    "@modelcontextprotocol/server": "2.3.1",
+    "@modelcontextprotocol/server": "2.5.0",
     "better-sqlite3": "^12.8.0",
     "dotenv": "^17.4.1",
     "drizzle-orm": "0.45.4",
