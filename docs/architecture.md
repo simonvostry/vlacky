@@ -306,6 +306,10 @@ kinds. It is not prototype length or image width. Unknown is null; positive fini
 decimal values up to 10,000 mm are accepted. Omitted API fields preserve the current
 value; explicit null clears it. Never derive this value from artwork dimensions.
 
+The train overview sums each assigned model once, including locomotives, and
+displays centimetres with up to two decimal places. Partial sums are marked
+as minima. All missing lengths show as unknown. Empty trains have no readout.
+
 It is a shared model specification: editing from any copy updates the whole
 variant, and new quantity copies inherit the length. IDs, DCC and individual equipment remain intact.
 Source notes stay as provenance. Populate existing lengths only from reviewed,
