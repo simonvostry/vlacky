@@ -138,6 +138,7 @@ export async function trainOverview() {
         imagePath: schema.vehicles.imagePath,
         imageWidth: schema.vehicles.imageWidth,
         imageHeight: schema.vehicles.imageHeight,
+        lengthOverBuffersMm: schema.vehicles.lengthOverBuffersMm,
         manufacturer: schema.vehicles.manufacturer,
         magneticCouplerA: schema.vehicles.magneticCouplerA,
         magneticCouplerB: schema.vehicles.magneticCouplerB,

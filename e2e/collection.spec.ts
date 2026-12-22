@@ -123,6 +123,11 @@ for (const theme of ['light', 'dark'])
       await page.goto(path);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(page.getByRole('navigation').first()).toBeVisible();
+      if (path.startsWith('/soupravy')) {
+        await expect(
+          page.getByRole('link', { name: /Zobrazit soupravu.*Browser/ }).getByText('27,05 cm'),
+        ).toBeInViewport();
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     }
   });

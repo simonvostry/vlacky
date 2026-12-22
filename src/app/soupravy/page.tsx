@@ -2,6 +2,7 @@ import { CollectionToolbar } from '@/components/collection-toolbar';
 import { listTrains, trainOverview, trainDecoders } from '@/lib/train-storage';
 import { requireUser } from '@/lib/auth-guards';
 
+import { formatTrainLength } from '@/lib/train-composition';
 import Link from 'next/link';
 import { TrainDetailsPanel } from '@/components/train-details-panel';
 import { TrainComposition } from '@/components/train-composition';
@@ -57,6 +58,7 @@ export default async function TrainsPage({
           ) : (
             visibleTrains.map((train) => {
               const vehicles = vehiclesByTrain.get(train.id) || [];
+              const length = formatTrainLength(vehicles.map(({ vehicle }) => vehicle.lengthOverBuffersMm));
               const selected = selectedTrain?.id === train.id;
               return (
                 <div key={train.id}>
@@ -66,6 +68,7 @@ export default async function TrainsPage({
                     <Link
                       href={`/soupravy?souprava=${train.id}${druh ? `&druh=${druh}` : ''}`}
                       scroll={false}
+                      aria-describedby={length ? `train-length-${train.id}` : undefined}
                       aria-current={selected ? 'true' : undefined}
                       aria-label={`Zobrazit soupravu ${[train.category, train.number, train.name].filter(Boolean).join(' ')}`}
                       className="block rounded-lg px-3 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
@@ -80,6 +83,15 @@ export default async function TrainsPage({
                         {train.name && <span className="text-sm italic text-secondary">{train.name}</span>}
                         {train.route && <span className="text-xs text-secondary">{train.route}</span>}
                         {train.era && <span className="text-xs text-secondary">{train.era}</span>}
+                        {length && (
+                          <span
+                            id={`train-length-${train.id}`}
+                            className="ml-auto whitespace-nowrap text-sm font-medium tabular-nums text-secondary"
+                            title="Součet délek modelů přes nárazníky včetně lokomotivy"
+                          >
+                            {length}
+                          </span>
+                        )}
                       </div>
                       <div className="w-max min-w-full">
                         <TrainComposition vehicles={vehicles} showDescriptions={false} />

@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { selectPieces } from '../src/lib/train-composition';
+import { formatTrainLength, selectPieces } from '../src/lib/train-composition';
+
+test('train length includes each physical piece and marks incomplete measurements', () => {
+  assert.equal(formatTrainLength([105, 165.5, 165.5]), '43,6 cm');
+  assert.equal(formatTrainLength([105, null, 165.5]), 'min. 27,05 cm');
+  assert.equal(formatTrainLength([null]), 'Délka neznámá');
+  assert.equal(formatTrainLength([]), null);
+});
 
 test('train allocation respects piece order, availability and uniqueness', () => {
   const available = [1, 3, 7];
