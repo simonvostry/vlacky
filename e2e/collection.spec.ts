@@ -344,3 +344,32 @@ test('Background overview loading, long reuse and list position', async ({ page 
   await expect(page.locator('main')).toContainText('362');
   await expect.poll(() => requests.length).toBeGreaterThan(0);
 });
+
+test('Filter shows the chosen label when the menu closes and remembers the final URL', async ({ page }) => {
+  await page.goto('/lokomotivy?filtry=1');
+  const power = page.getByRole('combobox', { name: 'Pohon' });
+  await power.click();
+  // Check ordering instead of imposing a time limit on slower CI workers.
+  await power.evaluate((button) => {
+    const observer = new MutationObserver(() => {
+      if (button.getAttribute('aria-expanded') === 'false') {
+        button.setAttribute('data-label-on-close', button.textContent ?? '');
+        observer.disconnect();
+      }
+    });
+    observer.observe(button, { attributes: true, attributeFilter: ['aria-expanded'] });
+  });
+  await page.getByRole('option', { name: 'Parní' }).click();
+  await expect(power).toHaveAttribute('data-label-on-close', 'Parní');
+  await expect(page).toHaveURL((url) => url.searchParams.get('pohon') === 'steam');
+  await expect(page.locator('main')).toContainText('Žádné lokomotivy');
+  const nav = page.locator('nav a.nav-link[href^="/lokomotivy"]');
+  await expect(nav).toHaveAttribute('href', /pohon=steam/);
+  await page.locator('nav a.nav-link[href^="/vozy"]').click();
+  await nav.click();
+  await expect(power).toHaveText('Parní');
+  await page.getByRole('button', { name: 'Resetovat filtry' }).click();
+  await expect(power).toHaveText('Pohon: vše');
+  await expect(page.locator('main')).toContainText('362');
+  await expect(nav).toHaveAttribute('href', '/lokomotivy?filtry=1');
+});

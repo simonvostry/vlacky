@@ -1,13 +1,12 @@
 'use client';
 
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useTransition } from 'react';
+import { useOptimistic, useTransition } from 'react';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import { OperatorLogo, operatorLogos } from './operator-logo';
 import { FilterDropdown } from './filter-dropdown';
 import { CollectionToolbar } from './collection-toolbar';
 import { FILTER_STATE_MARKER, resetFilterQuery } from '@/lib/collection-filter-memory';
-import { rememberCollectionFilters } from './collection-filter-memory';
 import type { FilterKey, FilterOption } from '@/lib/collection-filters';
 
 function operatorOption(option: FilterOption, location: 'trigger' | 'option') {
@@ -25,6 +24,8 @@ function operatorOption(option: FilterOption, location: 'trigger' | 'option') {
   return <OperatorLogo operator={option.value} height={18} maxWidth={location === 'trigger' ? 96 : 160} />;
 }
 
+export type CollectionFilter = { key: FilterKey; label: string; options: FilterOption[] };
+
 export function CollectionFilters({
   filters,
   count,
@@ -32,7 +33,7 @@ export function CollectionFilters({
   wagons = false,
   catalog = false,
 }: {
-  filters: { key: FilterKey; label: string; options: FilterOption[] }[];
+  filters: CollectionFilter[];
   count: number;
   total: number;
   wagons?: boolean;
@@ -40,6 +41,8 @@ export function CollectionFilters({
 }) {
   const pathname = usePathname();
   const search = useSearchParams();
+  // Show the selection as the menu closes, before the gallery finishes rendering.
+  const [displayed, showSelection] = useOptimistic<Pick<URLSearchParams, 'get'>>(search);
   const [pending, startTransition] = useTransition();
   function update(key?: FilterKey, value?: string) {
     const params = new URLSearchParams(
@@ -50,8 +53,10 @@ export function CollectionFilters({
       else params.delete(key);
     }
     params.set(FILTER_STATE_MARKER, '1');
-    rememberCollectionFilters(pathname, params.toString());
-    startTransition(() => window.history.replaceState(null, '', `${pathname}?${params}`));
+    startTransition(() => {
+      showSelection(params);
+      window.history.replaceState(null, '', `${pathname}?${params}`);
+    });
   }
   return (
     <CollectionToolbar>
@@ -61,7 +66,7 @@ export function CollectionFilters({
         className="flex flex-wrap items-center gap-2 py-2"
       >
         {filters.map((filter) => {
-          const value = search.get(filter.key) || '';
+          const value = displayed.get(filter.key) || '';
           return (
             <FilterDropdown
               key={filter.key}

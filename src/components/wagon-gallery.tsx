@@ -1,7 +1,8 @@
 'use client';
+import { useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { galleryDimension } from '@/lib/gallery-size';
-import { CollectionFilters } from '@/components/collection-filters';
+import { CollectionFilters, type CollectionFilter } from '@/components/collection-filters';
 import {
   facetOptions,
   matchesFilters,
@@ -24,31 +25,30 @@ export function WagonGallery({ data, kind }: { data: WagonGalleryData; kind: 'pa
   const search = Object.fromEntries(useSearchParams());
   const selected = selectedFilters(search);
   const keys: FilterKey[] = kind === 'passenger' ? ['op', 'skupina', 'rada'] : ['op', 'rada', 'epocha'];
-  const groups = groupVehicles(allVehicles);
-  const facets = groups.map((g) => vehicleFacets(g.vehicle, catalog));
+  const { groups, facets, filters } = useMemo(() => {
+    const groups = groupVehicles(allVehicles);
+    const facets = groups.map((g) => vehicleFacets(g.vehicle, catalog));
+    const filters = [
+      { key: 'op', label: 'Dopravce', options: facetOptions(facets, 'op') },
+      ...(kind === 'passenger'
+        ? [
+            {
+              key: 'skupina' as const,
+              label: 'Konstrukční skupina',
+              options: facetOptions(facets, 'skupina'),
+            },
+          ]
+        : []),
+      { key: 'rada', label: 'Řada', options: facetOptions(facets, 'rada') },
+      { key: 'epocha', label: 'Epocha', options: facetOptions(facets, 'epocha') },
+    ] satisfies CollectionFilter[];
+    return { groups, facets, filters };
+  }, [allVehicles, catalog, kind]);
   const visible = groups.filter((_, index) => matchesFilters(facets[index], selected, keys));
 
   return (
     <div>
-      <CollectionFilters
-        count={visible.length}
-        total={groups.length}
-        wagons
-        filters={[
-          { key: 'op', label: 'Dopravce', options: facetOptions(facets, 'op') },
-          ...(kind === 'passenger'
-            ? [
-                {
-                  key: 'skupina' as const,
-                  label: 'Konstrukční skupina',
-                  options: facetOptions(facets, 'skupina'),
-                },
-              ]
-            : []),
-          { key: 'rada', label: 'Řada', options: facetOptions(facets, 'rada') },
-          { key: 'epocha', label: 'Epocha', options: facetOptions(facets, 'epocha') },
-        ]}
-      />
+      <CollectionFilters count={visible.length} total={groups.length} wagons filters={filters} />
       {allVehicles.length === 0 ? (
         <p className="py-12 text-center text-secondary">
           Zatím žádné {kind === 'freight' ? 'nákladní' : 'osobní'} vozy. Přidejte první!

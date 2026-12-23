@@ -1,7 +1,8 @@
 'use client';
+import { useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { galleryDimension } from '@/lib/gallery-size';
-import { CollectionFilters } from '@/components/collection-filters';
+import { CollectionFilters, type CollectionFilter } from '@/components/collection-filters';
 import {
   facetOptions,
   matchesFilters,
@@ -21,21 +22,21 @@ export function LocomotiveGallery({ data }: { data: LocomotiveGalleryData }) {
   const search = Object.fromEntries(useSearchParams());
   const selected = selectedFilters(search);
   const keys: FilterKey[] = ['op', 'pohon', 'rada', 'epocha'];
-  const facets = allVehicles.map((v) => vehicleFacets(v));
+  const { facets, filters } = useMemo(() => {
+    const facets = allVehicles.map((v) => vehicleFacets(v));
+    const filters = [
+      { key: 'op', label: 'Dopravce', options: facetOptions(facets, 'op') },
+      { key: 'pohon', label: 'Pohon', options: facetOptions(facets, 'pohon') },
+      { key: 'rada', label: 'Řada', options: facetOptions(facets, 'rada') },
+      { key: 'epocha', label: 'Epocha', options: facetOptions(facets, 'epocha') },
+    ] satisfies CollectionFilter[];
+    return { facets, filters };
+  }, [allVehicles]);
   const visible = allVehicles.filter((_, index) => matchesFilters(facets[index], selected, keys));
 
   return (
     <div>
-      <CollectionFilters
-        count={visible.length}
-        total={allVehicles.length}
-        filters={[
-          { key: 'op', label: 'Dopravce', options: facetOptions(facets, 'op') },
-          { key: 'pohon', label: 'Pohon', options: facetOptions(facets, 'pohon') },
-          { key: 'rada', label: 'Řada', options: facetOptions(facets, 'rada') },
-          { key: 'epocha', label: 'Epocha', options: facetOptions(facets, 'epocha') },
-        ]}
-      />
+      <CollectionFilters count={visible.length} total={allVehicles.length} filters={filters} />
       {allVehicles.length === 0 ? (
         <p className="py-12 text-center text-secondary">Zatím žádné lokomotivy. Přidejte první!</p>
       ) : visible.length === 0 ? (

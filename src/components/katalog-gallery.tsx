@@ -1,7 +1,8 @@
 'use client';
+import { useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { galleryDimension } from '@/lib/gallery-size';
-import { CollectionFilters } from '@/components/collection-filters';
+import { CollectionFilters, type CollectionFilter } from '@/components/collection-filters';
 import {
   facetOptions,
   matchesFilters,
@@ -18,39 +19,74 @@ const SCALE = 0.75;
 
 export function CatalogGallery({ data }: { data: CatalogGalleryData }) {
   const [allEntries, allCatalogImages] = data;
-  const search = Object.fromEntries(useSearchParams());
-  const selected = selectedFilters(search);
-  const { typ, barvy } = search;
-  const showColors = barvy === '1';
-  const categoryEntries = allEntries.filter((e) => {
-    if (typ === 'freight') return e.type === 'wagon' && e.wagonKind === 'freight';
-    if (typ === 'wagon') return e.type === 'wagon' && e.wagonKind === 'passenger';
-    if (typ === 'loco') return e.type === 'loco';
-    return true;
-  });
-  // Epochs describe the pictured livery. Do not borrow an epoch from a different
-  // owned paint variant or infer it from the vehicle's construction date.
-  const imagesByCatalog = new Map<number, typeof allCatalogImages>();
-  for (const image of allCatalogImages) {
-    const images = imagesByCatalog.get(image.catalogId) ?? [];
-    images.push(image);
-    imagesByCatalog.set(image.catalogId, images);
-  }
-  const keys: FilterKey[] = ['op', 'rada', 'epocha'];
-  if (!typ || typ === 'loco') keys.push('pohon');
-  if (!typ || typ === 'wagon') keys.push('skupina');
-  const facets = categoryEntries.map((e) => {
-    const images = imagesByCatalog.get(e.id) ?? [];
-    const facet = vehicleFacets(
-      { ...e, catalogId: e.id, designation: e.code ? `${e.designation} ${e.code}` : e.designation },
-      allEntries,
-    );
-    // Include unknown liveries explicitly, even on a type with known ones.
-    const epochValues = [e.epochs, ...images.map((i) => i.epochs)].flatMap((epochs) =>
-      epochs.length ? epochs.map(String) : ['nezarazeno'],
-    );
-    return { ...facet, epocha: [...new Set(epochValues)].join(',') };
-  });
+  const search = useSearchParams();
+  const selected = selectedFilters(Object.fromEntries(search));
+  const typ = search.get('typ');
+  const showColors = search.get('barvy') === '1';
+  const { categoryEntries, imagesByCatalog, facets, keys, filters } = useMemo(() => {
+    const categoryEntries = allEntries.filter((e) => {
+      if (typ === 'freight') return e.type === 'wagon' && e.wagonKind === 'freight';
+      if (typ === 'wagon') return e.type === 'wagon' && e.wagonKind === 'passenger';
+      if (typ === 'loco') return e.type === 'loco';
+      return true;
+    });
+    // Epochs describe the pictured livery. Do not borrow an epoch from a different
+    // owned paint variant or infer it from the vehicle's construction date.
+    const imagesByCatalog = new Map<number, typeof allCatalogImages>();
+    for (const image of allCatalogImages) {
+      const images = imagesByCatalog.get(image.catalogId) ?? [];
+      images.push(image);
+      imagesByCatalog.set(image.catalogId, images);
+    }
+    const keys: FilterKey[] = ['op', 'rada', 'epocha'];
+    if (!typ || typ === 'loco') keys.push('pohon');
+    if (!typ || typ === 'wagon') keys.push('skupina');
+    const facets = categoryEntries.map((e) => {
+      const images = imagesByCatalog.get(e.id) ?? [];
+      const facet = vehicleFacets(
+        { ...e, catalogId: e.id, designation: e.code ? `${e.designation} ${e.code}` : e.designation },
+        allEntries,
+      );
+      // Include unknown liveries explicitly, even on a type with known ones.
+      const epochValues = [e.epochs, ...images.map((i) => i.epochs)].flatMap((epochs) =>
+        epochs.length ? epochs.map(String) : ['nezarazeno'],
+      );
+      return { ...facet, epocha: [...new Set(epochValues)].join(',') };
+    });
+    const filters = [
+      { key: 'op', label: 'Dopravce', options: facetOptions(facets, 'op') },
+      ...(keys.includes('pohon')
+        ? [
+            {
+              key: 'pohon' as const,
+              label: 'Pohon',
+              options: facetOptions(
+                facets.filter((_, i) => categoryEntries[i].type === 'loco'),
+                'pohon',
+              ),
+            },
+          ]
+        : []),
+      ...(keys.includes('skupina')
+        ? [
+            {
+              key: 'skupina' as const,
+              label: 'Konstrukční skupina',
+              options: facetOptions(
+                facets.filter(
+                  (_, i) =>
+                    categoryEntries[i].type === 'wagon' && categoryEntries[i].wagonKind === 'passenger',
+                ),
+                'skupina',
+              ),
+            },
+          ]
+        : []),
+      { key: 'rada', label: 'Řada', options: facetOptions(facets, 'rada') },
+      { key: 'epocha', label: 'Epocha', options: facetOptions(facets, 'epocha') },
+    ] satisfies CollectionFilter[];
+    return { categoryEntries, imagesByCatalog, facets, keys, filters };
+  }, [allEntries, allCatalogImages, typ]);
   const entries = categoryEntries.filter((e, index) => {
     if (keys.includes('pohon') && selected.pohon && e.type !== 'loco') return false;
     if (keys.includes('skupina') && selected.skupina && (e.type !== 'wagon' || e.wagonKind !== 'passenger'))
@@ -64,43 +100,7 @@ export function CatalogGallery({ data }: { data: CatalogGalleryData }) {
 
   return (
     <div>
-      <CollectionFilters
-        count={entries.length}
-        total={categoryEntries.length}
-        catalog
-        filters={[
-          { key: 'op', label: 'Dopravce', options: facetOptions(facets, 'op') },
-          ...(keys.includes('pohon')
-            ? [
-                {
-                  key: 'pohon' as const,
-                  label: 'Pohon',
-                  options: facetOptions(
-                    facets.filter((_, i) => categoryEntries[i].type === 'loco'),
-                    'pohon',
-                  ),
-                },
-              ]
-            : []),
-          ...(keys.includes('skupina')
-            ? [
-                {
-                  key: 'skupina' as const,
-                  label: 'Konstrukční skupina',
-                  options: facetOptions(
-                    facets.filter(
-                      (_, i) =>
-                        categoryEntries[i].type === 'wagon' && categoryEntries[i].wagonKind === 'passenger',
-                    ),
-                    'skupina',
-                  ),
-                },
-              ]
-            : []),
-          { key: 'rada', label: 'Řada', options: facetOptions(facets, 'rada') },
-          { key: 'epocha', label: 'Epocha', options: facetOptions(facets, 'epocha') },
-        ]}
-      />
+      <CollectionFilters count={entries.length} total={categoryEntries.length} catalog filters={filters} />
 
       {entries.length === 0 ? (
         <p className="py-12 text-center text-secondary">
