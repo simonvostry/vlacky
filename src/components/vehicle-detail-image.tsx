@@ -1,5 +1,6 @@
 'use client';
 
+import { imageUrl } from '@/lib/image-url';
 import { useEffect, useId, useRef, useState, type PointerEvent, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import VehicleImage from '@/components/vehicle-image';
@@ -47,7 +48,7 @@ function DetailImage({
   const [point, setPoint] = useState<Point | null>(null);
   const [display, setDisplay] = useState({ width: 0, height: 0, dpr: 1 });
   const [finePointer, setFinePointer] = useState(false);
-  const preview = enhanced[src] ?? src;
+  const preview = imageUrl(enhanced[src] ?? src);
   const candidate = zoom[src];
 
   useEffect(() => {
@@ -83,14 +84,13 @@ function DetailImage({
     let cancelled = false;
     const image = new window.Image();
     image.onload = () => {
-      if (!cancelled)
-        setAsset({ src: candidate.src, width: image.naturalWidth, height: image.naturalHeight });
+      if (!cancelled) setAsset({ src: image.src, width: image.naturalWidth, height: image.naturalHeight });
     };
     // A missing detail derivative falls back to the successfully loaded preview.
     image.onerror = () => {
       if (!cancelled) setAsset(base);
     };
-    image.src = candidate.src;
+    image.src = imageUrl(candidate.src);
     return () => {
       cancelled = true;
     };

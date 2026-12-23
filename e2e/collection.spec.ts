@@ -224,7 +224,9 @@ test('Gallery reuses a private preview across tabs and keeps full detail artwork
     )
     .toEqual([0]);
   await page.goto('/vozy/2');
-  expect(await current(page.locator('[data-vehicle-zoom] img').first())).toContain('/img/enhanced/');
+  expect(await current(page.locator('[data-vehicle-zoom] img').first())).toMatch(
+    /\/img\/enhanced\/cd-bmee-4x-v3\.webp\?v=[a-f0-9]{16}$/,
+  );
   await context.clearCookies();
   await second.goto(url);
   await expect(second).toHaveURL(/\/prihlaseni\?/);

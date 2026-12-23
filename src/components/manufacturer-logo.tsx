@@ -1,9 +1,13 @@
-import Image from "next/image";
+import { imageUrl } from '@/lib/image-url';
+import Image from 'next/image';
 
-import { modelManufacturer } from "@/lib/model-manufacturers";
+import { modelManufacturer } from '@/lib/model-manufacturers';
 
 /** Model makers only: catalog prototype builders and decoder makers are separate. */
-export function ManufacturerLogo({ manufacturer, compact = false }: {
+export function ManufacturerLogo({
+  manufacturer,
+  compact = false,
+}: {
   manufacturer: string | null;
   compact?: boolean;
 }) {
@@ -15,10 +19,18 @@ export function ManufacturerLogo({ manufacturer, compact = false }: {
   const width = logo.width * scale;
   const height = logo.height * scale;
   return (
-    <span title={manufacturer} className={`inline-flex shrink-0 items-center rounded-sm ${logo.darkBacking ? "manufacturer-logo-dark" : "manufacturer-logo"}`}>
-      <Image unoptimized src={logo.src} alt={manufacturer}
-        width={Math.round(width)} height={Math.round(height)}
-        style={{ width, height }} />
+    <span
+      title={manufacturer}
+      className={`inline-flex shrink-0 items-center rounded-sm ${logo.darkBacking ? 'manufacturer-logo-dark' : 'manufacturer-logo'}`}
+    >
+      <Image
+        unoptimized
+        src={imageUrl(logo.src)}
+        alt={manufacturer}
+        width={Math.round(width)}
+        height={Math.round(height)}
+        style={{ width, height }}
+      />
     </span>
   );
 }

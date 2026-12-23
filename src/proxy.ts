@@ -1,7 +1,9 @@
 import { auth } from '@/auth';
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
 
-const lifetime = 3600;
+import { isCurrentImage } from '@/lib/image-url';
+
+const lifetime = 7 * 24 * 60 * 60;
 const renewed = 'vlacky-session-renewed';
 
 // auth() always runs the allowlist and redirect checks before this handler.
@@ -9,7 +11,9 @@ const renewed = 'vlacky-session-renewed';
 const guarded = auth((request, _event: NextFetchEvent) => {
   const response = NextResponse.next();
   if (request.auth && request.nextUrl.pathname.startsWith('/img/')) {
-    response.headers.set('Cache-Control', `private, max-age=${lifetime}`);
+    const { pathname, searchParams } = request.nextUrl;
+    const age = isCurrentImage(pathname, searchParams.get('v')) ? lifetime : 0;
+    response.headers.set('Cache-Control', `private, max-age=${age}`);
     response.headers.set('Vary', 'Cookie');
   }
   return response;

@@ -25,11 +25,15 @@ const nextConfig: NextConfig = {
 
 export default async function config(phase: string): Promise<NextConfig> {
   if (phase === PHASE_PRODUCTION_BUILD || phase === PHASE_DEVELOPMENT_SERVER) {
-    const [version, galleryVersion] = await Promise.all([releaseVersion(), buildGalleryImages()]);
+    const [version, imageVersions] = await Promise.all([releaseVersion(), buildGalleryImages()]);
     console.log('Vlacky ' + version);
     return {
       ...nextConfig,
-      env: { ...nextConfig.env, VLACKY_VERSION: version, VLACKY_GALLERY_VERSION: galleryVersion },
+      env: {
+        ...nextConfig.env,
+        VLACKY_VERSION: version,
+        VLACKY_IMAGE_VERSIONS: JSON.stringify(imageVersions),
+      },
     };
   }
   return nextConfig;
