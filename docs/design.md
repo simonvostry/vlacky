@@ -185,8 +185,10 @@ a quantity control, selected artwork and an optional specific-piece checklist.
 freight wagon and legacy vehicle details. Galleries and composed trains use 2× WebP copies up to 2 dppx.
 Higher densities and the detail lens base image use the reviewed 4× previews.
 The build and dev server generate the smaller files under `public/img/gallery/`
-from mapped previews and version their URLs by content. Unmapped images use
-the original asset. Larger detail artwork is loaded on first hover or
+from mapped previews. Unmapped images use the original asset. Each local image
+(including logos and lens files) gets its own URL version from its bytes at build
+or dev server startup. Restart the dev server after replacing artwork. Stored
+paths and integration downloads stay unchanged. Larger detail artwork is loaded on first hover or
 keyboard focus only. Tab focuses the image, arrows move the inspection point, and
 Escape closes the lens. Pointer leave, scrolling, window blur and resizing dismiss
 it. Touch gestures remain ordinary page/image scrolling.

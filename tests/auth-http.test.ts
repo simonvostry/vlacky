@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { startTestServer } from './test-server';
@@ -101,15 +103,24 @@ test(
     const session = await (await request('/api/auth/session', { headers: { cookie: valid } })).json();
     assert.equal(session.user.email, owner);
     assert.equal((await request('/img/cd-bmee.gif', { headers: { cookie: valid } })).status, 200);
-    const asset = '/img/gallery/cd-bmee-4x-v3.webp';
+    const path = '/img/gallery/cd-bmee-4x-v3.webp';
+    const version = createHash('sha256')
+      .update(readFileSync('public' + path))
+      .digest('hex')
+      .slice(0, 16);
+    const asset = path + '?v=' + version;
+    for (const url of [path, path + '?v=old']) {
+      const result = await request(url, { headers: { cookie: valid } });
+      assert.equal(result.headers.get('cache-control'), 'private, max-age=0');
+    }
     const marker = 'vlacky-session-renewed=1';
     const anonymous = await request(asset, { headers: { cookie: marker } });
     assert.equal(new URL(anonymous.headers.get('location')!, origin).pathname, '/prihlaseni');
-    assert.doesNotMatch(anonymous.headers.get('cache-control') ?? '', /max-age=3600/);
+    assert.doesNotMatch(anonymous.headers.get('cache-control') ?? '', /max-age=604800/);
     const image = await request(asset, { headers: { cookie: valid + '; ' + marker } });
     assert.equal(image.status, 200);
     assert.equal(image.headers.get('content-type'), 'image/webp');
-    assert.equal(image.headers.get('cache-control'), 'private, max-age=3600');
+    assert.equal(image.headers.get('cache-control'), 'private, max-age=604800');
     assert.match(image.headers.get('vary') ?? '', /cookie/i);
     assert.ok(!image.headers.getSetCookie().some((c) => c.startsWith('authjs.session-token=')));
     assert.ok(image.headers.getSetCookie().some((c) => c.startsWith('authjs.csrf-token=')));
