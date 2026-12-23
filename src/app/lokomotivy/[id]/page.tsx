@@ -1,34 +1,26 @@
 import { OwnedVehicleHeader } from '@/components/owned-vehicle-header';
-import { SpeedProfileEditor } from "@/components/speed-profile-editor";
-import { getSpeedProfile } from "@/lib/speed-profile-storage";
-import { VehicleDecoders } from "@/components/vehicle-decoders";
-import { requireUser } from "@/lib/auth-guards";
-import { db, schema } from "@/db";
-import { eq } from "drizzle-orm";
-import { notFound } from "next/navigation";
-import Link from "next/link";
+import { SpeedProfileEditor } from '@/components/speed-profile-editor';
+import { getSpeedProfile } from '@/lib/speed-profile-storage';
+import { VehicleDecoders } from '@/components/vehicle-decoders';
+import { requireUser } from '@/lib/auth-guards';
+import { db, schema } from '@/db';
+import { eq } from 'drizzle-orm';
+import { notFound } from 'next/navigation';
+import Link from 'next/link';
 
-export const dynamic = "force-dynamic";
+export const dynamic = 'force-dynamic';
 
-export default async function VehicleDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function VehicleDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
   const { id } = await params;
   const vehicleId = parseInt(id, 10);
   if (isNaN(vehicleId)) notFound();
 
-  const vehicle = await db
-    .select()
-    .from(schema.vehicles)
-    .where(eq(schema.vehicles.id, vehicleId))
-    .get();
+  const vehicle = await db.select().from(schema.vehicles).where(eq(schema.vehicles.id, vehicleId)).get();
 
   if (!vehicle) notFound();
 
-  const speedProfile = vehicle.type === "loco" ? await getSpeedProfile(vehicleId) : null;
+  const speedProfile = vehicle.type === 'loco' ? await getSpeedProfile(vehicleId) : null;
 
   // Trains this vehicle appears in
   const appearances = await db
@@ -55,8 +47,12 @@ export default async function VehicleDetailPage({
         <span>Patinováno: {vehicle.isWeathered ? 'Ano' : 'Ne'}</span>
         <span>DCC adresa: {vehicle.dccAddress ?? 'Nevyplněna'}</span>
       </div>
-      {vehicle.isTemplate && <p className="mt-3 text-xs text-warning">Ukázka / předloha · vynecháno z běžné synchronizace</p>}
-      {vehicle.notes && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-secondary">{vehicle.notes}</p>}
+      {vehicle.isTemplate && (
+        <p className="mt-3 text-xs text-warning">Ukázka / předloha · vynecháno z běžné synchronizace</p>
+      )}
+      {vehicle.notes && (
+        <p className="mt-3 whitespace-pre-wrap break-words text-sm text-secondary">{vehicle.notes}</p>
+      )}
 
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-2" data-locomotive-config>
         <div className="min-w-0 space-y-6 [&>section]:mt-0">
@@ -64,9 +60,7 @@ export default async function VehicleDetailPage({
           {/* Train appearances */}
           {appearances.length > 0 && (
             <div className="rounded-lg border border-divider">
-              <h2 className="border-b border-divider px-4 py-3 font-semibold">
-                Zařazení ve vlacích
-              </h2>
+              <h2 className="border-b border-divider px-4 py-3 font-semibold">Zařazení ve vlacích</h2>
               <ul className="divide-y divide-divider">
                 {appearances.map((a) => (
                   <li key={a.trainId}>
@@ -80,14 +74,8 @@ export default async function VehicleDetailPage({
                         </span>
                       )}
                       <span className="font-medium">{a.trainNumber}</span>
-                      {a.trainName && (
-                        <span className="italic text-secondary">
-                          {a.trainName}
-                        </span>
-                      )}
-                      <span className="ml-auto text-xs text-secondary">
-                        Pozice {a.position}
-                      </span>
+                      {a.trainName && <span className="italic text-secondary">{a.trainName}</span>}
+                      <span className="ml-auto text-xs text-secondary">Pozice {a.position}</span>
                     </Link>
                   </li>
                 ))}
@@ -95,10 +83,14 @@ export default async function VehicleDetailPage({
             </div>
           )}
         </div>
-        {vehicle.type === "loco" && <div className="min-w-0 [&>section]:mt-0">
-          <SpeedProfileEditor vehicleId={vehicleId} initial={speedProfile} />
-        </div>}
+        {vehicle.type === 'loco' && (
+          <div className="min-w-0 [&>section]:mt-0">
+            <SpeedProfileEditor vehicleId={vehicleId} initial={speedProfile} />
+          </div>
+        )}
       </div>
     </div>
   );
 }
+
+export const unstable_dynamicStaleTime = 300;

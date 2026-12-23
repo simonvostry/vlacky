@@ -1,4 +1,5 @@
 'use client';
+import { refreshCollection } from './overview-navigation';
 import type { TrainDecoder } from '@/lib/decoder-records';
 import { TrainVehiclePicker, type Vehicle } from './train-vehicle-picker';
 import { WagonSpeakerSummary } from './wagon-speaker-summary';
@@ -55,7 +56,7 @@ export function TrainVehicleManager({ trainId, kind, trainVehicles, allVehicles,
         setError((await res.json()).error || 'Změna se nezdařila.');
         return false;
       }
-      router.refresh();
+      refreshCollection(router);
       return true;
     } catch {
       setError('Spojení se nezdařilo. Zkuste to znovu.');

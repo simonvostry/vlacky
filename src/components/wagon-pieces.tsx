@@ -1,4 +1,5 @@
 'use client';
+import { refreshCollection } from './overview-navigation';
 import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { PlusIcon } from '@heroicons/react/20/solid';
@@ -51,7 +52,7 @@ export function WagonPieces({
       setPieces((values) => [...values, data]);
       setDecoders((values) => [...values, ...data.decoders]);
       window.history.pushState(null, '', `/${section}/${data.id}`);
-      router.refresh();
+      refreshCollection(router);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Spojení se nezdařilo.');
     } finally {
@@ -75,7 +76,7 @@ export function WagonPieces({
       setPieces((values) => values.map((p) => updated.get(p.id) ?? p));
       setDecoders((values) => [...values.filter((d) => !updated.has(d.vehicleId)), ...data.decoders]);
       setStatus(`Nastavení přeneseno na ostatní vozy (${updated.size}).`);
-      router.refresh();
+      refreshCollection(router);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Spojení se nezdařilo.');
     } finally {
@@ -98,7 +99,7 @@ export function WagonPieces({
       setEditingIds([]);
       const next = remaining.find((p) => p.id === selectedId) ?? remaining[0];
       router.replace(next ? `/${section}/${next.id}` : `/${section}`);
-      router.refresh();
+      refreshCollection(router);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Spojení se nezdařilo.');
     } finally {
@@ -154,7 +155,7 @@ export function WagonPieces({
                 appearances={appearances.filter((a) => a.vehicleId === p.id)}
                 onSaved={(saved, configuration) => {
                   setPieces((values) => values.map((value) => (value.id === saved.id ? saved : value)));
-                  router.refresh();
+                  refreshCollection(router);
                   setDecoders((values) => [
                     ...values.filter((d) => d.vehicleId !== p.id),
                     ...configuration.map((d) => ({ ...d, vehicleId: p.id })),

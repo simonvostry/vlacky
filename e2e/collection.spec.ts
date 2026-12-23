@@ -265,11 +265,82 @@ test('Adding a copy invalidates the cached wagon count', async ({ page }) => {
   await page.goto('/soupravy');
   const wagons = page.locator('nav a.nav-link[href^="/vozy"]');
   await wagons.click();
-  const card = page.locator('main a[href="/vozy/2"]');
+  const other = await page.context().newPage();
+  await other.goto('/vozy');
+  const selector = 'main a[href="/vozy/2"]';
+  const card = page.locator(selector);
+  await expect(other.locator(selector)).toContainText('2 ks');
   await expect(card).toContainText('2 ks');
   await card.click();
   await page.getByRole('button', { name: 'Přidat další vůz' }).click();
   await expect(page.locator('[data-piece-id]')).toHaveCount(3);
   await wagons.click();
   await expect(card).toContainText('3 ks');
+  await other.bringToFront();
+  await expect(other.locator(selector)).toContainText('3 ks');
+});
+
+test('Train selection and filters change locally and keep URL history', async ({ page }) => {
+  await page.goto('/soupravy');
+  const hits: string[] = [];
+  page.on('request', (req) => {
+    if (req.headers().rsc && !req.headers()['next-router-prefetch']) hits.push(new URL(req.url()).pathname);
+  });
+  await page.locator('main a[href="/soupravy?souprava=1"]').click();
+  await expect(page.locator('aside')).toContainText('Browser');
+  await page.locator('main a[href="/soupravy?souprava=2"]').click();
+  await expect(page.locator('aside')).toContainText('Order');
+  await page.goBack();
+  await expect(page.locator('aside')).toContainText('Browser');
+  expect(hits.filter((p) => p === '/soupravy')).toEqual([]);
+  await page.locator('nav a.nav-link[href^="/lokomotivy"]').click();
+  const power = page.getByRole('combobox', { name: 'Pohon' });
+  await expect(power).toBeVisible();
+  hits.length = 0;
+  await power.click();
+  await page.getByRole('option', { name: 'Parní' }).click();
+  await expect(page.locator('main')).toContainText('Žádné lokomotivy');
+  await page.getByRole('button', { name: 'Resetovat filtry' }).click();
+  await expect(page.locator('main')).toContainText('362');
+  expect(hits.filter((p) => p === '/lokomotivy')).toEqual([]);
+});
+
+test('Background overview loading, long reuse and list position', async ({ page }) => {
+  const start = Date.now();
+  await page.clock.setFixedTime(start);
+  const sections = ['lokomotivy', 'vozy', 'nakladni-vozy'];
+  const loaded = sections.map((section) =>
+    page.waitForResponse((r) => new URL(r.url()).pathname === '/' + section && r.ok(), { timeout: 5000 }),
+  );
+  await page.goto('/soupravy');
+  await Promise.all(loaded);
+
+  const nav = (section: string) => page.locator(`nav a.nav-link[href^="/${section}"]`).click();
+  await nav('lokomotivy');
+  await expect(page.locator('main')).toContainText('362');
+  await page.locator('main').evaluate((el) => (el.style.minHeight = '2200px'));
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(600);
+  await nav('vozy');
+  await expect(page.locator('main')).toContainText('Bmz');
+  const requests: string[] = [];
+  page.on('request', (r) => {
+    if (new URL(r.url()).pathname === '/lokomotivy') requests.push(r.url());
+  });
+  await page.clock.setFixedTime(start + 45 * 60 * 1000);
+  await nav('lokomotivy');
+  await expect(page.locator('main')).toContainText('362');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(600);
+  expect(requests).toEqual([]);
+
+  await nav('vozy');
+  await expect(page.locator('main')).toContainText('Bmz');
+  requests.length = 0;
+  await page.clock.setFixedTime(start + 61 * 60 * 1000);
+  await nav('lokomotivy');
+  await expect(page.locator('main')).toContainText('362');
+  await expect.poll(() => requests.length).toBeGreaterThan(0);
 });

@@ -1,5 +1,6 @@
 'use client';
 
+import { refreshCollection } from './overview-navigation';
 import { vehicleSection } from '@/lib/vehicle-kind';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -55,7 +56,7 @@ export function VehicleForm({
         const saved = await res.json();
         const section = vehicleSection(saved);
         router.push(`/${section}/${saved.id}`);
-        router.refresh();
+        refreshCollection(router);
       } else {
         setError((await res.json()).error || 'Uložení se nezdařilo.');
       }
@@ -86,7 +87,7 @@ export function VehicleForm({
         return;
       }
       router.push(`/${vehicleSection(form)}`);
-      router.refresh();
+      refreshCollection(router);
     } catch {
       setError('Spojení se nezdařilo. Zkuste to znovu.');
     } finally {

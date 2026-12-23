@@ -1,5 +1,6 @@
 'use client';
 
+import { refreshCollection } from './overview-navigation';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -53,7 +54,7 @@ export function TrainForm({ train, kind = 'passenger' }: { train?: Train; kind?:
         return;
       }
       router.push(remove ? '/soupravy?druh=' + form.kind : '/soupravy/' + result.id);
-      router.refresh();
+      refreshCollection(router);
     } catch {
       setError('Spojení se nezdařilo. Zkuste to znovu.');
       setSaving(false);

@@ -1,5 +1,6 @@
 'use client';
 
+import { refreshCollection } from './overview-navigation';
 import { useRouter } from 'next/navigation';
 import { EditAction } from '@/components/ui-actions';
 import { useRef, useState, useEffect } from 'react';
@@ -226,7 +227,7 @@ export function SpeedProfileEditor({
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Uložení se nezdařilo.');
       setSaved(result);
-      router.refresh();
+      refreshCollection(router);
       setEditing(false);
       setBoth(false);
       setMessage('Rychlostní profil uložen.');

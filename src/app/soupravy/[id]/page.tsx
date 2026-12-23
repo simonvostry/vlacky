@@ -95,3 +95,5 @@ export default async function TrainDetailPage({ params }: { params: Promise<{ id
     </div>
   );
 }
+
+export const unstable_dynamicStaleTime = 300;
