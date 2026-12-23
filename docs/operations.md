@@ -138,6 +138,8 @@ and enhanced image assets before applying to production. The manifest is
   deployment is ready. The user authorized this standing workflow; no additional
   deployment confirmation is needed unless they explicitly request local-only work.
 - Vercel project: `vlacky`, personal scope `simonvostry-6617s-projects`.
+- `vercel.json` pins functions to Frankfurt (`fra1`). Check the deployed region
+  and first navigation latency separately from repeat visits after region changes.
 - Push a feature branch and open a PR targeting main. Wait for **Vlacky checks**
   and merge only after it succeeds. Vercel deploys main automatically. Confirm
   that the personal Vercel deployment is Ready and the canonical alias points

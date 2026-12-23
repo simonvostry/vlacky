@@ -225,6 +225,19 @@ schemas use NOT NULL DEFAULT 0. Manufacturer choices share the logo registry and
 stored vehicle names; selecting a maker still writes its name without changing
 catalog identity, decoder makers or prototype builders.
 
+## Navigation and freshness
+
+Next's experimental `staleTimes.dynamic` reuses dynamic pages in the current
+tab for 30 seconds, including details. This is not a shared server data cache.
+After a successful client write, call `router.refresh()` to invalidate visited
+pages even if the form already displays the saved response. Other tabs and
+external writes may require a reload for immediate visibility. Keep the
+navigation and copy-count browser tests when upgrading Next.
+
+Gallery and train cards disable automatic detail prefetch. Vehicle galleries
+select only display, filter and grouping fields. Passenger vehicles and their
+catalog classifications load concurrently after authorization.
+
 ## Collection filters
 
 The three owned collection pages and the reference catalog compose URL filters: `op` (stored operator),

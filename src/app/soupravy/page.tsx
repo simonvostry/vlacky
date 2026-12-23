@@ -66,6 +66,7 @@ export default async function TrainsPage({
                     className={`my-1 overflow-x-auto rounded-lg transition-colors ${selected ? 'bg-muted' : 'hover:bg-subtle'}`}
                   >
                     <Link
+                      prefetch={false}
                       href={`/soupravy?souprava=${train.id}${druh ? `&druh=${druh}` : ''}`}
                       scroll={false}
                       aria-describedby={length ? `train-length-${train.id}` : undefined}

@@ -242,3 +242,34 @@ test.describe('High density artwork', () => {
       .toContain('/img/enhanced/');
   });
 });
+
+test('Repeated gallery navigation reuses pages without prefetching vehicle details', async ({ page }) => {
+  await page.goto('/soupravy');
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.headers().rsc) requests.push(new URL(request.url()).pathname);
+  });
+  const sections = ['lokomotivy', 'vozy', 'nakladni-vozy', 'soupravy'];
+  for (let pass = 0; pass < 2; pass++) {
+    for (const section of sections) {
+      await page.locator(`nav a[href^="/${section}"].nav-link`).click();
+      await expect(page).toHaveURL((url) => url.pathname === '/' + section);
+    }
+    expect(requests.filter((path) => /^\/(lokomotivy|vozy|nakladni-vozy)\/\d+/.test(path))).toEqual([]);
+    if (pass === 0) expect(requests).toContain('/vozy');
+    else expect(requests.filter((path) => sections.includes(path.slice(1)))).toEqual([]);
+    requests.length = 0;
+  }
+});
+test('Adding a copy invalidates the cached wagon count', async ({ page }) => {
+  await page.goto('/soupravy');
+  const wagons = page.locator('nav a.nav-link[href^="/vozy"]');
+  await wagons.click();
+  const card = page.locator('main a[href="/vozy/2"]');
+  await expect(card).toContainText('2 ks');
+  await card.click();
+  await page.getByRole('button', { name: 'Přidat další vůz' }).click();
+  await expect(page.locator('[data-piece-id]')).toHaveCount(3);
+  await wagons.click();
+  await expect(card).toContainText('3 ks');
+});
