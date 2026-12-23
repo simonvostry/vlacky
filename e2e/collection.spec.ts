@@ -345,7 +345,7 @@ test('Background overview loading, long reuse and list position', async ({ page 
   await expect.poll(() => requests.length).toBeGreaterThan(0);
 });
 
-test('Filter shows the chosen label when the menu closes and remembers the final URL', async ({ page }) => {
+test('Filter updates label, count and results together and remembers the final URL', async ({ page }) => {
   await page.goto('/lokomotivy?filtry=1');
   const power = page.getByRole('combobox', { name: 'Pohon' });
   await power.click();
@@ -354,6 +354,11 @@ test('Filter shows the chosen label when the menu closes and remembers the final
     const observer = new MutationObserver(() => {
       if (button.getAttribute('aria-expanded') === 'false') {
         button.setAttribute('data-label-on-close', button.textContent ?? '');
+        button.setAttribute('data-cards-on-close', String(document.querySelectorAll('main a').length));
+        button.setAttribute(
+          'data-count-on-close',
+          button.closest('section')?.querySelector('[role=status]')?.textContent ?? '',
+        );
         observer.disconnect();
       }
     });
@@ -361,6 +366,8 @@ test('Filter shows the chosen label when the menu closes and remembers the final
   });
   await page.getByRole('option', { name: 'Parní' }).click();
   await expect(power).toHaveAttribute('data-label-on-close', 'Parní');
+  await expect(power).toHaveAttribute('data-cards-on-close', '0');
+  await expect(power).toHaveAttribute('data-count-on-close', /^0 \/ /);
   await expect(page).toHaveURL((url) => url.searchParams.get('pohon') === 'steam');
   await expect(page.locator('main')).toContainText('Žádné lokomotivy');
   const nav = page.locator('nav a.nav-link[href^="/lokomotivy"]');

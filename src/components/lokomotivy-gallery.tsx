@@ -1,15 +1,12 @@
 'use client';
 import { useMemo } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { galleryDimension } from '@/lib/gallery-size';
-import { CollectionFilters, type CollectionFilter } from '@/components/collection-filters';
 import {
-  facetOptions,
-  matchesFilters,
-  selectedFilters,
-  vehicleFacets,
-  type FilterKey,
-} from '@/lib/collection-filters';
+  useCollectionFilters,
+  CollectionFilters,
+  type CollectionFilter,
+} from '@/components/collection-filters';
+import { facetOptions, matchesFilters, vehicleFacets, type FilterKey } from '@/lib/collection-filters';
 import Image from '@/components/vehicle-image';
 import { OperatorLogo } from '@/components/operator-logo';
 import Link from 'next/link';
@@ -19,8 +16,8 @@ const SCALE = 0.75;
 
 export function LocomotiveGallery({ data }: { data: LocomotiveGalleryData }) {
   const allVehicles = data;
-  const search = Object.fromEntries(useSearchParams());
-  const selected = selectedFilters(search);
+  const state = useCollectionFilters();
+  const { selected } = state;
   const keys: FilterKey[] = ['op', 'pohon', 'rada', 'epocha'];
   const { facets, filters } = useMemo(() => {
     const facets = allVehicles.map((v) => vehicleFacets(v));
@@ -36,7 +33,7 @@ export function LocomotiveGallery({ data }: { data: LocomotiveGalleryData }) {
 
   return (
     <div>
-      <CollectionFilters count={visible.length} total={allVehicles.length} filters={filters} />
+      <CollectionFilters state={state} count={visible.length} total={allVehicles.length} filters={filters} />
       {allVehicles.length === 0 ? (
         <p className="py-12 text-center text-secondary">Zatím žádné lokomotivy. Přidejte první!</p>
       ) : visible.length === 0 ? (
