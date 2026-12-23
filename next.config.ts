@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import { PHASE_PRODUCTION_BUILD, PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 import { releaseVersion } from './scripts/release-version';
+import { buildGalleryImages } from './scripts/gallery-images';
 import path from 'path';
 
 // Embedded in the bundle so an already open tab keeps identifying its own build.
@@ -24,9 +25,12 @@ const nextConfig: NextConfig = {
 
 export default async function config(phase: string): Promise<NextConfig> {
   if (phase === PHASE_PRODUCTION_BUILD || phase === PHASE_DEVELOPMENT_SERVER) {
-    const version = await releaseVersion();
+    const [version, galleryVersion] = await Promise.all([releaseVersion(), buildGalleryImages()]);
     console.log('Vlacky ' + version);
-    return { ...nextConfig, env: { ...nextConfig.env, VLACKY_VERSION: version } };
+    return {
+      ...nextConfig,
+      env: { ...nextConfig.env, VLACKY_VERSION: version, VLACKY_GALLERY_VERSION: galleryVersion },
+    };
   }
   return nextConfig;
 }

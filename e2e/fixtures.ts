@@ -22,6 +22,7 @@ export const test = base.extend<
  INSERT INTO wagon_variants(id) VALUES(1);
  INSERT INTO vehicles(id,designation,type,wagon_variant_id,catalog_id,created_at) VALUES
  (1,'362','loco',NULL,NULL,'test'),(2,'Bmz','wagon',1,1,'test'),(3,'Bmz','wagon',1,1,'test'),(4,'Uacs','wagon',NULL,NULL,'test');
+ UPDATE vehicles SET image_path='/img/cd-bmee.gif', image_width=264, image_height=41 WHERE id IN (2,3);
  UPDATE vehicles SET length_over_buffers_mm=CASE WHEN id=1 THEN 105 ELSE 165.5 END WHERE id IN (1,2,3);
  UPDATE vehicles SET wagon_kind='freight' WHERE id=4;
  INSERT INTO trains(id,number,name,created_at) VALUES (1,'70','Browser','test'),(2,'71','Order','test');

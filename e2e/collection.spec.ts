@@ -198,3 +198,45 @@ test('Model edits preserve physical settings and piece edits preserve the catalo
     else expect(piece.dccAddress).toBe(otherBefore.dccAddress);
   }
 });
+
+test('Gallery reuses a private preview across tabs and keeps full detail artwork', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/soupravy');
+  const current = async (image: ReturnType<typeof page.locator>) =>
+    image.evaluate(async (element: HTMLImageElement) => {
+      await element.decode();
+      return element.currentSrc;
+    });
+  const url = await current(page.locator('picture img').first());
+  expect(url).toMatch(/\/img\/gallery\/cd-bmee-4x-v3\.webp\?v=[a-f0-9]{16}$/);
+  const second = await context.newPage();
+  await second.goto('/vozy');
+  expect(await current(second.locator('picture img').first())).toBe(url);
+  await expect
+    .poll(() =>
+      second.evaluate(
+        (src) =>
+          performance.getEntriesByName(src).map((entry) => (entry as PerformanceResourceTiming).transferSize),
+        url,
+      ),
+    )
+    .toEqual([0]);
+  await page.goto('/vozy/2');
+  expect(await current(page.locator('[data-vehicle-zoom] img').first())).toContain('/img/enhanced/');
+  await context.clearCookies();
+  await second.goto(url);
+  await expect(second).toHaveURL(/\/prihlaseni\?/);
+});
+
+test.describe('High density artwork', () => {
+  test.use({ deviceScaleFactor: 3 });
+  test('uses the 4× gallery preview', async ({ page }) => {
+    await page.goto('/soupravy');
+    const image = page.locator('picture img').first();
+    await expect
+      .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
+      .toContain('/img/enhanced/');
+  });
+});

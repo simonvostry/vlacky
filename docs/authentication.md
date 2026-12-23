@@ -65,6 +65,13 @@ if the Google audience is later expanded or published.
 - Images remain files under `public/img`. The deployed app protects those paths,
   but files already committed to the public GitHub repository remain public there.
 
+Authenticated image responses use a one-hour private browser cache with
+`Vary: Cookie`. A changed or removed session cookie forces a new request.
+The proxy still authenticates every request. To avoid invalidating cached images
+on every navigation, it sends a renewed Auth.js session cookie at most once per
+hour while the HttpOnly renewal marker is present. The marker grants no access.
+Session deletion, CSRF and callback cookies remain independent of this limit.
+
 ## Validation and deployment
 
 ```sh

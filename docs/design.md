@@ -182,8 +182,11 @@ a quantity control, selected artwork and an optional specific-piece checklist.
 ### Detail image magnifier
 
 `VehicleDetailImage` adds a cursor-following lens to locomotive, passenger wagon,
-freight wagon and legacy vehicle details. Normal galleries and composed trains keep
-using the compact 4× derivatives. Larger detail artwork is loaded on first hover or
+freight wagon and legacy vehicle details. Galleries and composed trains use 2× WebP copies up to 2 dppx.
+Higher densities and the detail lens base image use the reviewed 4× previews.
+The build and dev server generate the smaller files under `public/img/gallery/`
+from mapped previews and version their URLs by content. Unmapped images use
+the original asset. Larger detail artwork is loaded on first hover or
 keyboard focus only. Tab focuses the image, arrows move the inspection point, and
 Escape closes the lens. Pointer leave, scrolling, window blur and resizing dismiss
 it. Touch gestures remain ordinary page/image scrolling.
