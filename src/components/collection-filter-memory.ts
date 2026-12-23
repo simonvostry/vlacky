@@ -25,7 +25,7 @@ function read(path: string): string {
     return fallback.get(path) || '';
   }
 }
-export function rememberCollectionFilters(path: string, query: string) {
+function rememberCollectionFilters(path: string, query: string) {
   if (!isFilterCollection(path)) return;
   const value = rememberedFilterQuery(path, query);
   if (read(path) === value && fallback.get(path) === value) return;

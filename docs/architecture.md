@@ -257,6 +257,10 @@ The three owned collection pages and the reference catalog compose URL filters: 
 `rada` (vehicle series/designation), `pohon` (locomotive traction) and `skupina`
 (passenger construction group). `collection-filters.ts` owns pure classification
 and matching; the shared `CollectionFilters` control changes URLs without writes.
+The trigger displays the optimistic selection as the dropdown closes. The URL
+remains authoritative for the result list and remembered filters. Navigation
+persists the committed query. Gallery grouping, classification and options
+are reused until collection data or the catalog category changes.
 Pages authorize before queries. `CollectionToolbarProvider` exposes a navigation
 slot; the page-owned `CollectionFilters` portals its controls there after hydration.
 `FilterDropdown` renders the shared custom combobox/listbox; pure viewport placement
