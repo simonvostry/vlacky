@@ -58,6 +58,7 @@ test(
       '/vozidla/novy',
       '/dcc',
       '/img/cd-bmee.gif',
+      '/img/gallery/cd-bmee-4x-v3.webp',
     ]) {
       const response = await request(path);
       assert.ok([302, 303, 307].includes(response.status), `${path}: ${response.status}`);
@@ -100,6 +101,21 @@ test(
     const session = await (await request('/api/auth/session', { headers: { cookie: valid } })).json();
     assert.equal(session.user.email, owner);
     assert.equal((await request('/img/cd-bmee.gif', { headers: { cookie: valid } })).status, 200);
+    const asset = '/img/gallery/cd-bmee-4x-v3.webp';
+    const marker = 'vlacky-session-renewed=1';
+    const anonymous = await request(asset, { headers: { cookie: marker } });
+    assert.equal(new URL(anonymous.headers.get('location')!, origin).pathname, '/prihlaseni');
+    assert.doesNotMatch(anonymous.headers.get('cache-control') ?? '', /max-age=3600/);
+    const image = await request(asset, { headers: { cookie: valid + '; ' + marker } });
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get('content-type'), 'image/webp');
+    assert.equal(image.headers.get('cache-control'), 'private, max-age=3600');
+    assert.match(image.headers.get('vary') ?? '', /cookie/i);
+    assert.ok(!image.headers.getSetCookie().some((c) => c.startsWith('authjs.session-token=')));
+    assert.ok(image.headers.getSetCookie().some((c) => c.startsWith('authjs.csrf-token=')));
+    const fresh = await request(asset, { headers: { cookie: valid } });
+    assert.ok(fresh.headers.getSetCookie().some((c) => c.startsWith(marker)));
+    assert.ok(fresh.headers.getSetCookie().some((c) => c.startsWith('authjs.session-token=')));
     const login = await request('/prihlaseni?callbackUrl=%2Fsoupravy%2F1', { headers: { cookie: valid } });
     assert.equal(new URL(login.headers.get('location')!, origin).pathname, '/soupravy/1');
     const oauth = await request('/api/auth/callback/google?code=fake&state=fake');

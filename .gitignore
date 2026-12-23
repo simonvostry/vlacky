@@ -54,3 +54,6 @@ next-env.d.ts
 /.agent-handoff/
 /test-results/
 /playwright-report/
+
+# Generated from approved WebP previews during build and dev
+/public/img/gallery/
