@@ -7,7 +7,7 @@ import { OperatorLogo, operatorLogos } from './operator-logo';
 import { FilterDropdown } from './filter-dropdown';
 import { CollectionToolbar } from './collection-toolbar';
 import { FILTER_STATE_MARKER, resetFilterQuery } from '@/lib/collection-filter-memory';
-import type { FilterKey, FilterOption } from '@/lib/collection-filters';
+import { selectedFilters, type FilterKey, type FilterOption } from '@/lib/collection-filters';
 
 function operatorOption(option: FilterOption, location: 'trigger' | 'option') {
   // Keep "all", unavailable values and unknown operators readable. Full operator
@@ -26,23 +26,11 @@ function operatorOption(option: FilterOption, location: 'trigger' | 'option') {
 
 export type CollectionFilter = { key: FilterKey; label: string; options: FilterOption[] };
 
-export function CollectionFilters({
-  filters,
-  count,
-  total,
-  wagons = false,
-  catalog = false,
-}: {
-  filters: CollectionFilter[];
-  count: number;
-  total: number;
-  wagons?: boolean;
-  catalog?: boolean;
-}) {
+export function useCollectionFilters() {
   const pathname = usePathname();
   const search = useSearchParams();
-  // Show the selection as the menu closes, before the gallery finishes rendering.
-  const [displayed, showSelection] = useOptimistic<Pick<URLSearchParams, 'get'>>(search);
+  // Commit labels, count and cards together while Next synchronizes the URL.
+  const [displayed, showSelection] = useOptimistic<URLSearchParams>(search);
   const [pending, startTransition] = useTransition();
   function update(key?: FilterKey, value?: string) {
     const params = new URLSearchParams(
@@ -58,6 +46,24 @@ export function CollectionFilters({
       window.history.replaceState(null, '', `${pathname}?${params}`);
     });
   }
+  return { selected: selectedFilters(Object.fromEntries(displayed)), pending, update, search: displayed };
+}
+
+export function CollectionFilters({
+  filters,
+  state: { selected, pending, update },
+  count,
+  total,
+  wagons = false,
+  catalog = false,
+}: {
+  filters: CollectionFilter[];
+  state: ReturnType<typeof useCollectionFilters>;
+  count: number;
+  total: number;
+  wagons?: boolean;
+  catalog?: boolean;
+}) {
   return (
     <CollectionToolbar>
       <section
@@ -66,7 +72,7 @@ export function CollectionFilters({
         className="flex flex-wrap items-center gap-2 py-2"
       >
         {filters.map((filter) => {
-          const value = displayed.get(filter.key) || '';
+          const value = selected[filter.key];
           return (
             <FilterDropdown
               key={filter.key}

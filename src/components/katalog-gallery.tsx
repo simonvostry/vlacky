@@ -1,15 +1,12 @@
 'use client';
 import { useMemo } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { galleryDimension } from '@/lib/gallery-size';
-import { CollectionFilters, type CollectionFilter } from '@/components/collection-filters';
 import {
-  facetOptions,
-  matchesFilters,
-  selectedFilters,
-  vehicleFacets,
-  type FilterKey,
-} from '@/lib/collection-filters';
+  useCollectionFilters,
+  CollectionFilters,
+  type CollectionFilter,
+} from '@/components/collection-filters';
+import { facetOptions, matchesFilters, vehicleFacets, type FilterKey } from '@/lib/collection-filters';
 import Image from '@/components/vehicle-image';
 import Link from 'next/link';
 import { OperatorLogo } from '@/components/operator-logo';
@@ -19,8 +16,8 @@ const SCALE = 0.75;
 
 export function CatalogGallery({ data }: { data: CatalogGalleryData }) {
   const [allEntries, allCatalogImages] = data;
-  const search = useSearchParams();
-  const selected = selectedFilters(Object.fromEntries(search));
+  const state = useCollectionFilters();
+  const { selected, search } = state;
   const typ = search.get('typ');
   const showColors = search.get('barvy') === '1';
   const { categoryEntries, imagesByCatalog, facets, keys, filters } = useMemo(() => {
@@ -100,7 +97,13 @@ export function CatalogGallery({ data }: { data: CatalogGalleryData }) {
 
   return (
     <div>
-      <CollectionFilters count={entries.length} total={categoryEntries.length} catalog filters={filters} />
+      <CollectionFilters
+        state={state}
+        count={entries.length}
+        total={categoryEntries.length}
+        catalog
+        filters={filters}
+      />
 
       {entries.length === 0 ? (
         <p className="py-12 text-center text-secondary">

@@ -1,15 +1,12 @@
 'use client';
 import { useMemo } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { galleryDimension } from '@/lib/gallery-size';
-import { CollectionFilters, type CollectionFilter } from '@/components/collection-filters';
 import {
-  facetOptions,
-  matchesFilters,
-  selectedFilters,
-  vehicleFacets,
-  type FilterKey,
-} from '@/lib/collection-filters';
+  useCollectionFilters,
+  CollectionFilters,
+  type CollectionFilter,
+} from '@/components/collection-filters';
+import { facetOptions, matchesFilters, vehicleFacets, type FilterKey } from '@/lib/collection-filters';
 import { groupVehicles } from '@/lib/wagon-variants';
 import { vehicleSection } from '@/lib/vehicle-kind';
 import Image from '@/components/vehicle-image';
@@ -22,8 +19,8 @@ const SCALE = 0.75;
 
 export function WagonGallery({ data, kind }: { data: WagonGalleryData; kind: 'passenger' | 'freight' }) {
   const [allVehicles, catalog] = data;
-  const search = Object.fromEntries(useSearchParams());
-  const selected = selectedFilters(search);
+  const state = useCollectionFilters();
+  const { selected } = state;
   const keys: FilterKey[] = kind === 'passenger' ? ['op', 'skupina', 'rada'] : ['op', 'rada', 'epocha'];
   const { groups, facets, filters } = useMemo(() => {
     const groups = groupVehicles(allVehicles);
@@ -48,7 +45,13 @@ export function WagonGallery({ data, kind }: { data: WagonGalleryData; kind: 'pa
 
   return (
     <div>
-      <CollectionFilters count={visible.length} total={groups.length} wagons filters={filters} />
+      <CollectionFilters
+        state={state}
+        count={visible.length}
+        total={groups.length}
+        wagons
+        filters={filters}
+      />
       {allVehicles.length === 0 ? (
         <p className="py-12 text-center text-secondary">
           Zatím žádné {kind === 'freight' ? 'nákladní' : 'osobní'} vozy. Přidejte první!
