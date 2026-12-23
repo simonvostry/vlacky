@@ -101,9 +101,13 @@ export async function changeComposition(trainId: number, body: TrainCommand) {
   });
 }
 
-export async function trainDecoders(trainId: number, mode: 'panel' | 'manager' = 'panel') {
+export async function trainDecoders(trainId: number | null, mode: 'panel' | 'manager' = 'panel') {
   const { vehicleDecoders: d, decoderFunctions: f, trainVehicles: t } = schema;
-  const members = db.select({ id: t.vehicleId }).from(t).where(eq(t.trainId, trainId));
+  // A null ID loads panel data for every composition in two queries.
+  const members = db
+    .select({ id: t.vehicleId })
+    .from(t)
+    .where(trainId === null ? undefined : eq(t.trainId, trainId));
   const functionVehicles =
     mode === 'panel'
       ? members

@@ -227,12 +227,25 @@ catalog identity, decoder makers or prototype builders.
 
 ## Navigation and freshness
 
-Next's experimental `staleTimes.dynamic` reuses dynamic pages in the current
-tab for 30 seconds, including details. This is not a shared server data cache.
-After a successful client write, call `router.refresh()` to invalidate visited
-pages even if the form already displays the saved response. Other tabs and
-external writes may require a reload for immediate visibility. Keep the
-navigation and copy-count browser tests when upgrading Next.
+The authenticated nav enables full Next.js prefetch for the other main
+overviews after hydration. The four overviews use a one-hour client cache,
+the reference catalog one day, and details five minutes. New/edit pages have
+no dynamic reuse on ordinary forward navigation. Keep both the full-prefetch
+lifetime in `next.config.ts` and the page-level `unstable_dynamicStaleTime`
+exports in sync. Recheck the simulated 45/61-minute browser test on Next upgrades.
+Server queries remain authenticated and dynamic.
+
+After collection writes, call `refreshCollection(router)` to clear the local
+router cache and notify other tabs via a timestamp. Visible lists refresh on
+notification or return to the tab, including changes made on another device.
+On an editor, defer this refresh until a list opens. External changes in a
+continuously active tab can require a manual reload. List scroll offsets
+(including horizontal train rows) live in memory for the current tab.
+
+Gallery filters and train selection read URL parameters on the client.
+Use native history for same-page changes, preserving direct links and Back
+for train selection. The authorized train page batches all member decoders
+and functions so opening a panel needs no additional query.
 
 Gallery and train cards disable automatic detail prefetch. Vehicle galleries
 select only display, filter and grouping fields. Passenger vehicles and their

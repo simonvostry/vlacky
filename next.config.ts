@@ -6,7 +6,8 @@ import path from 'path';
 
 // Embedded in the bundle so an already open tab keeps identifying its own build.
 const nextConfig: NextConfig = {
-  experimental: { staleTimes: { dynamic: 30 } },
+  // Full prefetch is enabled only for the four main overview links.
+  experimental: { staleTimes: { static: 3600, dynamic: 0 } },
   env: {
     VLACKY_BUILT_AT: new Date().toISOString(),
     VLACKY_REVISION:

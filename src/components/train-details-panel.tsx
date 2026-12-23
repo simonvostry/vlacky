@@ -7,6 +7,7 @@ import { vehicleSection } from '@/lib/vehicle-kind';
 import { functionLabel } from '@/lib/decoder-config';
 import Image from '@/components/vehicle-image';
 import Link from 'next/link';
+import { LocalLink } from './local-link';
 import type { trains, vehicles } from '@/db/schema';
 import { ClassBadge } from './class-badge';
 import { OperatorLogo } from './operator-logo';
@@ -67,7 +68,7 @@ export function TrainDetailsPanel({
               {train.name && <span className="ml-2 text-sm font-normal text-secondary">{train.name}</span>}
             </h2>
           </div>
-          <Link
+          <LocalLink
             href={closeHref}
             scroll={false}
             aria-label="Zavřít detail soupravy"
@@ -83,7 +84,7 @@ export function TrainDetailsPanel({
             >
               <path d="m5 5 10 10M15 5 5 15" />
             </svg>
-          </Link>
+          </LocalLink>
         </div>
         {train.route && <p className="mt-1 text-xs leading-4 text-secondary">{train.route}</p>}
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-secondary">
@@ -121,6 +122,7 @@ export function TrainDetailsPanel({
             return (
               <li key={row.position}>
                 <Link
+                  prefetch={false}
                   href={`/${vehicleSection(vehicle)}/${vehicle.id}`}
                   aria-label={`${vehicle.type === 'loco' ? 'Lokomotiva' : 'Vůz'} ${[vehicle.operator, vehicle.designation].filter(Boolean).join(' ')}`}
                   className="group flex gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-focus"

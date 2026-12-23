@@ -89,8 +89,11 @@ test(
     assert.ok(!passengerHtml.includes('Freight test Eanos'));
     assert.ok(freightHtml.includes('Freight test Eanos'));
     assert.ok(!freightHtml.includes('Test wagon'));
-    assert.ok(!(await (await request('/soupravy?druh=passenger')).text()).includes('Freight test train'));
-    assert.ok((await (await request('/soupravy?druh=freight')).text()).includes('Freight test train'));
+    // Hydration data includes the other categories for local filtering.
+    const renderedList = async (url: string) =>
+      parse(await (await request(url)).text()).querySelector('main')!.text;
+    assert.ok(!(await renderedList('/soupravy?druh=passenger')).includes('Freight test train'));
+    assert.ok((await renderedList('/soupravy?druh=freight')).includes('Freight test train'));
     for (const page of [
       '/nakladni-vozy/novy',
       `/nakladni-vozy/${wagon.id}`,
@@ -103,7 +106,7 @@ test(
       const response = await request(page);
       assert.equal(response.status, 200, `${page}\n${logs()}`);
     }
-    const freightCatalog = await (await request('/katalog?typ=freight')).text();
+    const freightCatalog = await renderedList('/katalog?typ=freight');
     assert.ok(freightCatalog.includes('Catalog freight'));
     assert.ok(!freightCatalog.includes('Catalog passenger'));
     const catalogDetail = parse(await (await request('/katalog/2')).text());
